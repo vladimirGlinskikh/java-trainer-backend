@@ -1,0 +1,152 @@
+package app.javatrainer.web;
+
+import app.javatrainer.check.AnswerChecker;
+import app.javatrainer.check.AnswerChecker.CheckResult;
+import app.javatrainer.content.CourseCatalog;
+import app.javatrainer.content.CourseContent.ExerciseFile;
+import app.javatrainer.progress.ProgressEntry;
+import app.javatrainer.progress.ProgressService;
+import app.javatrainer.runner.DockerCodeRunner;
+import app.javatrainer.web.ApiModels.ChoiceResponse;
+import app.javatrainer.web.ApiModels.CourseResponse;
+import app.javatrainer.web.ApiModels.ExerciseResponse;
+import app.javatrainer.web.ApiModels.LessonLink;
+import app.javatrainer.web.ApiModels.LessonResponse;
+import app.javatrainer.web.ApiModels.ModuleResponse;
+import app.javatrainer.web.ApiModels.ProgressItem;
+import app.javatrainer.web.ApiModels.ProgressResponse;
+import app.javatrainer.web.ApiModels.SubmitRequest;
+import app.javatrainer.web.ApiModels.SubmitResponse;
+import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@Service
+public class SubmissionService {
+    private final CourseCatalog catalog;
+    private final AnswerChecker checker;
+    private final DockerCodeRunner runner;
+    private final ProgressService progress;
+
+    public SubmissionService(
+            CourseCatalog catalog,
+            AnswerChecker checker,
+            DockerCodeRunner runner,
+            ProgressService progress
+    ) {
+        this.catalog = catalog;
+        this.checker = checker;
+        this.runner = runner;
+        this.progress = progress;
+    }
+
+    public CourseResponse course() {
+        List<ModuleResponse> modules = catalog.modules().stream()
+                .map(module -> new ModuleResponse(
+                        module.id(),
+                        module.title(),
+                        module.summary(),
+                        module.lessons().stream()
+                                .map(lesson -> new LessonLink(
+                                        lesson.id(),
+                                        lesson.title(),
+                                        lesson.exercises().stream().map(ExerciseFile::id).toList()))
+                                .toList()))
+                .toList();
+        return new CourseResponse(CourseCatalog.TITLE, modules);
+    }
+
+    public LessonResponse lesson(String lessonId, String learnerId) {
+        var ref = catalog.lesson(lessonId);
+        Set<String> solved = solvedIds(learnerId);
+        List<ExerciseResponse> exercises = ref.lesson().exercises().stream()
+                .map(exercise -> toView(exercise, solved.contains(exercise.id())))
+                .toList();
+        return new LessonResponse(
+                ref.lesson().id(),
+                ref.module().id(),
+                ref.module().title(),
+                ref.lesson().title(),
+                ref.lesson().theory(),
+                exercises,
+                catalog.previousLesson(lessonId),
+                catalog.nextLesson(lessonId));
+    }
+
+    public ProgressResponse progress(String learnerId) {
+        List<ProgressItem> entries = progress.list(learnerId).stream()
+                .map(entry -> new ProgressItem(entry.getExerciseId(), entry.isSolved(), entry.getAttempts()))
+                .toList();
+        return new ProgressResponse(entries);
+    }
+
+    public void reset(String learnerId) {
+        progress.reset(learnerId);
+    }
+
+    public SubmitResponse submit(String learnerId, SubmitRequest request) {
+        if (request == null || request.exerciseId() == null || request.exerciseId().isBlank()) {
+            throw new IllegalArgumentException("Нужен идентификатор задания.");
+        }
+        if (request.answer() == null || request.answer().isNull()) {
+            throw new IllegalArgumentException("Нет ответа.");
+        }
+        ExerciseFile exercise = catalog.exercise(request.exerciseId());
+        CheckResult result = switch (exercise.type()) {
+            case "CHOICE" -> checker.checkChoice(exercise, request.answer());
+            case "PREDICT" -> checker.checkPredict(exercise, request.answer());
+            case "FILL" -> checker.checkFill(exercise, request.answer());
+            case "CODE" -> runCode(exercise, request.answer());
+            default -> throw new IllegalArgumentException("Неизвестный тип задания.");
+        };
+        ProgressEntry entry = progress.record(learnerId, exercise.id(), result.correct());
+        return new SubmitResponse(
+                result.correct(),
+                result.message(),
+                exercise.explanation(),
+                entry.getAttempts(),
+                entry.isSolved());
+    }
+
+    private CheckResult runCode(ExerciseFile exercise, JsonNode answer) {
+        JsonNode code = answer.path("code");
+        if (!code.isString()) {
+            throw new IllegalArgumentException("Вставьте код.");
+        }
+        var outcome = runner.run(exercise.fileName(), code.asString(), exercise.hiddenTest());
+        return new CheckResult(outcome.correct(), outcome.message());
+    }
+
+    private ExerciseResponse toView(ExerciseFile exercise, boolean solved) {
+        List<ChoiceResponse> choices = exercise.choices() == null ? null : exercise.choices().stream()
+                .map(choice -> new ChoiceResponse(choice.id(), choice.text()))
+                .toList();
+        return new ExerciseResponse(
+                exercise.id(),
+                exercise.type(),
+                exercise.prompt(),
+                exercise.code(),
+                exercise.template() == null ? null : exercise.template().strip(),
+                choices,
+                exercise.fileName(),
+                exercise.starter(),
+                solved,
+                solved ? exercise.explanation() : null);
+    }
+
+    private Set<String> solvedIds(String learnerId) {
+        if (learnerId == null) {
+            return Set.of();
+        }
+        Set<String> solved = new HashSet<>();
+        for (ProgressEntry entry : progress.list(learnerId)) {
+            if (entry.isSolved()) {
+                solved.add(entry.getExerciseId());
+            }
+        }
+        return solved;
+    }
+}

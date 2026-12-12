@@ -1,0 +1,975 @@
+modules:
+  - id: types
+    title: Переменные и типы
+    summary: Как объявить переменную и чем отличаются целые, дробные, строки и логические значения.
+    lessons:
+      - id: types-var
+        title: Первая переменная
+        theory: |
+          Программа хранит данные в переменных. У переменной есть тип, имя и значение.
+
+          ```java
+          int age = 20;
+          ```
+
+          `int` говорит, что в переменной целое число. `age` — имя. `20` — значение. Знак `=` кладёт значение в переменную, точка с запятой заканчивает команду.
+
+          Имя начинается с буквы. Дальше можно писать буквы, цифры и знак `_`. Пробел в имени недопустим.
+
+          Чтобы показать значение, пишут:
+
+          ```java
+          System.out.println(age);
+          ```
+
+          Команда печатает значение и переходит на новую строку. В первых заданиях достаточно фрагмента: класс и метод `main` вокруг него тренажёр не просит.
+        exercises:
+          - id: types-var-1
+            type: CHOICE
+            prompt: Какая строка объявляет целую переменную `x` со значением 7?
+            explanation: |
+              Сначала пишут тип `int`, потом имя, затем один знак `=` и значение. `==` сравнивает, а не присваивает. Типа `integer` в Java нет.
+            choices:
+              - id: a
+                text: "int x == 7;"
+              - id: b
+                text: "int x = 7;"
+              - id: c
+                text: "x int = 7;"
+              - id: d
+                text: "integer x = 7;"
+            correctId: b
+          - id: types-var-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `b` получает копию значения, а не связь с `a`.
+            explanation: |
+              Строка `int b = a` копирует текущее число 3. Позже `a` становится 10, а `b` остаётся 3.
+            code: |
+              int a = 3;
+              int b = a;
+              a = 10;
+              System.out.println(b);
+            answers:
+              - "3"
+          - id: types-var-3
+            type: FILL
+            prompt: Объявите целую переменную `year` со значением 2026.
+            explanation: |
+              Целое пишут без кавычек и без дробной части: `int year = 2026;`
+            template: "int year = ___;"
+            blanks:
+              - ["2026"]
+
+      - id: types-four
+        title: Четыре частых типа
+        theory: |
+          Кроме `int` постоянно встречаются ещё три типа.
+
+          - `double` — дробное число: `double price = 19.5;`. Дробную часть пишут через точку.
+          - `boolean` — логическое значение. Вариантов ровно два: `true` и `false`.
+          - `String` — строка: `String city = "Казань";`. Кавычки двойные.
+
+          Деление двух `int` отбрасывает дробную часть: `7 / 2` равно `3`. Если хотя бы одно число дробное, результат тоже дробный: `7 / 2.0` равно `3.5`.
+
+          Плюс умеет склеивать строки. Выражение считается слева направо, и число рядом со строкой превращается в текст:
+
+          ```java
+          System.out.println("Ответ: " + 1 + 2);
+          ```
+
+          Получится `Ответ: 12`, а не `Ответ: 3`. Скобки меняют порядок: `"Ответ: " + (1 + 2)` даёт `Ответ: 3`.
+        exercises:
+          - id: types-four-1
+            type: PREDICT
+            prompt: Что напечатает деление двух целых?
+            explanation: |
+              Оба числа имеют тип `int`, поэтому дробная часть отбрасывается. `7 / 2` равно 3, а не 3.5.
+            code: |
+              System.out.println(7 / 2);
+            answers:
+              - "3"
+          - id: types-four-2
+            type: PREDICT
+            prompt: Что изменится, если делитель записать как дробное число?
+            explanation: |
+              Литерал `2.0` имеет тип `double`. Деление становится дробным, и на экран попадает `3.5`.
+            code: |
+              System.out.println(7 / 2.0);
+            answers:
+              - "3.5"
+          - id: types-four-3
+            type: PREDICT
+            prompt: Что напечатает склейка строки и двух чисел?
+            explanation: |
+              Слева направо: сначала `"Ответ: " + 1` даёт строку `Ответ: 1`, затем к ней приписывается `2`. Сумма 1 и 2 здесь не считается.
+            code: |
+              System.out.println("Ответ: " + 1 + 2);
+            answers:
+              - "Ответ: 12"
+          - id: types-four-4
+            type: CHOICE
+            prompt: Какой тип у значения `true`?
+            explanation: |
+              `true` и `false` — значения типа `boolean`. Строка выглядела бы как `"true"` в кавычках.
+            choices:
+              - id: a
+                text: int
+              - id: b
+                text: String
+              - id: c
+                text: boolean
+              - id: d
+                text: double
+            correctId: c
+
+      - id: types-assign
+        title: Присваивание
+        theory: |
+          Знак `=` не означает «равно». Он означает «посчитать правую часть и положить результат в переменную слева».
+
+          ```java
+          int x = 1;
+          x = x + 2;
+          ```
+
+          Сначала считается `x + 2`, получается 3. Затем 3 записывается в `x`. Старое значение пропадает.
+
+          Тип переменной при этом не меняется: в `int` нельзя положить текст.
+
+          Ниже первая заготовка, где вы напишете код сами. Метод уже объявлен. Ваша работа — выражение после `return`: оно и есть ответ метода.
+
+          ```java
+          public static int next(int n) {
+              return n + 1;
+          }
+          ```
+
+          Слова `public static` пока просто часть заготовки. Методы разберём отдельным модулем.
+        exercises:
+          - id: types-assign-1
+            type: PREDICT
+            prompt: Чему будет равно `x` к моменту печати?
+            explanation: |
+              Сначала `x` становится `1 + 2`, то есть 3. Затем `x * 3` даёт 9, и это значение печатается.
+            code: |
+              int x = 1;
+              x = x + 2;
+              x = x * 3;
+              System.out.println(x);
+            answers:
+              - "9"
+          - id: types-assign-2
+            type: FILL
+            prompt: Увеличьте `count` на единицу. Справа должно быть выражение, слева — та же переменная.
+            explanation: |
+              Старое значение читают справа и прибавляют единицу: `count = count + 1;`
+            template: "count = ___;"
+            blanks:
+              - ["count + 1"]
+          - id: types-assign-3
+            type: CODE
+            prompt: |
+              Метод `next` получает целое `n` и возвращает число на один больше. Имя класса и сигнатуру не меняйте.
+            explanation: |
+              Достаточно вернуть `n + 1`. `return` отдаёт это число тому, кто вызвал метод.
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int next(int n) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.next(0), 1, "next(0)");
+                      jt.Check.eq(Solution.next(4), 5, "next(4)");
+                      jt.Check.eq(Solution.next(-2), -1, "next(-2)");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: cond
+    title: Условия
+    summary: Ветки if и else, сравнения и связки «и», «или», «не».
+    lessons:
+      - id: cond-if
+        title: if и else
+        theory: |
+          `if` выполняет блок только когда условие истинно.
+
+          ```java
+          int temp = 30;
+          if (temp > 25) {
+              System.out.println("жарко");
+          } else {
+              System.out.println("нормально");
+          }
+          ```
+
+          Условие стоит в круглых скобках, тело — в фигурных. Ветка `else` необязательна.
+
+          Числа сравнивают так: `>` `<` `>=` `<=`. Равенство — это `==`, неравенство — `!=`. Один знак `=` здесь не годится: он присваивает.
+
+          Остаток от деления записывают знаком `%`. У чётного числа остаток от деления на 2 равен нулю: `n % 2 == 0`.
+        exercises:
+          - id: cond-if-1
+            type: PREDICT
+            prompt: Какая ветка выполнится?
+            explanation: |
+              30 больше 25, поэтому выполняется первая ветка и печатается `жарко`.
+            code: |
+              int temp = 30;
+              if (temp > 25) {
+                  System.out.println("жарко");
+              } else {
+                  System.out.println("нормально");
+              }
+            answers:
+              - "жарко"
+          - id: cond-if-2
+            type: PREDICT
+            prompt: Что напечатает проверка чётности?
+            explanation: |
+              Остаток `4 % 2` равен 0, условие истинно, печатается `чётное`.
+            code: |
+              int n = 4;
+              if (n % 2 == 0) {
+                  System.out.println("чётное");
+              } else {
+                  System.out.println("нечётное");
+              }
+            answers:
+              - "чётное"
+          - id: cond-if-3
+            type: FILL
+            prompt: Допишите условие. Слово «да» печатается, когда `age` не меньше 18.
+            explanation: |
+              «Не меньше» записывается как `>=`: `if (age >= 18)`.
+            template: |
+              if (age ___) {
+                  System.out.println("да");
+              }
+            blanks:
+              - [">= 18"]
+
+      - id: cond-logic
+        title: И, или, не
+        theory: |
+          Несколько условий связывают операторами.
+
+          - `&&` — «и». Оба условия должны быть истинны.
+          - `||` — «или». Достаточно одного.
+          - `!` — «не». Переворачивает значение: истина становится ложью и наоборот.
+
+          ```java
+          int age = 20;
+          boolean student = true;
+          if (age >= 18 && student) {
+              System.out.println("скидка");
+          }
+          ```
+
+          `&&` сначала проверяет левую часть. Если она ложна, правая уже не считается. `||` не считает правую часть, если левая уже истинна.
+        exercises:
+          - id: cond-logic-1
+            type: PREDICT
+            prompt: Что напечатает выражение? Ответ — `true` или `false`.
+            explanation: |
+              5 больше 0 и одновременно меньше 10. Оба условия истинны, поэтому результат `true`.
+            code: |
+              int x = 5;
+              System.out.println(x > 0 && x < 10);
+            answers:
+              - "true"
+          - id: cond-logic-2
+            type: PREDICT
+            prompt: Что напечатает выражение?
+            explanation: |
+              5 не меньше нуля и не больше 10. Оба условия ложны, а для `||` нужно хотя бы одно истинное. Результат `false`.
+            code: |
+              int x = 5;
+              System.out.println(x < 0 || x > 10);
+            answers:
+              - "false"
+          - id: cond-logic-3
+            type: CHOICE
+            prompt: Что означает `!isOpen`, если `isOpen` имеет тип `boolean`?
+            explanation: |
+              Восклицательный знак переворачивает логическое значение. Если `isOpen` равно `true`, `!isOpen` равно `false`.
+            choices:
+              - id: a
+                text: isOpen больше нуля
+              - id: b
+                text: противоположное значение isOpen
+              - id: c
+                text: isOpen всегда равно true
+              - id: d
+                text: так писать нельзя, программа не скомпилируется
+            correctId: b
+
+  - id: loops
+    title: Циклы
+    summary: Повтор через for и while и как не уйти в бесконечный цикл.
+    lessons:
+      - id: loops-for
+        title: Цикл for
+        theory: |
+          `for` повторяет блок известное число раз.
+
+          ```java
+          for (int i = 1; i <= 3; i++) {
+              System.out.println(i);
+          }
+          ```
+
+          В скобках три части:
+
+          1. `int i = 1` выполняется один раз перед циклом.
+          2. `i <= 3` проверяется перед каждым заходом. Если условие ложно, цикл заканчивается.
+          3. `i++` выполняется после каждого захода. Это короткая запись `i = i + 1`.
+
+          На экран попадут числа 1, 2 и 3, каждое на своей строке.
+
+          Сумму копят в переменной, которую объявляют до цикла. Внутри к ней прибавляют очередное значение.
+        exercises:
+          - id: loops-for-1
+            type: PREDICT
+            prompt: Что напечатает программа после цикла?
+            explanation: |
+              К сумме по очереди прибавляются 1, 2 и 3. Получается 6.
+            code: |
+              int s = 0;
+              for (int i = 1; i <= 3; i++) {
+                  s = s + i;
+              }
+              System.out.println(s);
+            answers:
+              - "6"
+          - id: loops-for-2
+            type: PREDICT
+            prompt: Сколько раз выполнится тело цикла?
+            explanation: |
+              `i` проходит значения 0, 1, 2 и 3. Условие `i < 4` на числе 4 уже ложно. Тело выполняется 4 раза, поэтому `n` равен 4.
+            code: |
+              int n = 0;
+              for (int i = 0; i < 4; i++) {
+                  n++;
+              }
+              System.out.println(n);
+            answers:
+              - "4"
+          - id: loops-for-3
+            type: FILL
+            prompt: Цикл должен выполниться ровно `times` раз. Счётчик начинается с нуля. Заполните границу.
+            explanation: |
+              При старте с нуля условие «строго меньше `times`» даёт ровно `times` заходов: `i < times`.
+            template: "for (int i = 0; i < ___; i++) {"
+            blanks:
+              - ["times"]
+
+      - id: loops-while
+        title: Цикл while
+        theory: |
+          `while` повторяет тело, пока условие истинно.
+
+          ```java
+          int n = 3;
+          while (n > 0) {
+              System.out.println(n);
+              n = n - 1;
+          }
+          ```
+
+          Если забыть менять `n`, условие останется истинным и цикл не закончится. Тренажёр останавливает такую программу по лимиту времени.
+
+          `while` удобен, когда число повторов заранее неизвестно. Когда есть счётчик с понятной границей, обычно яснее читается `for`.
+        exercises:
+          - id: loops-while-1
+            type: PREDICT
+            prompt: Что напечатает цикл? Каждое число — на своей строке.
+            explanation: |
+              Сначала печатается 3, затем `n` становится 2, затем 1. Когда `n` равен 0, условие `n > 0` ложно и цикл останавливается.
+            code: |
+              int n = 3;
+              while (n > 0) {
+                  System.out.println(n);
+                  n = n - 1;
+              }
+            answers:
+              - "3\n2\n1"
+          - id: loops-while-2
+            type: PREDICT
+            prompt: Какое значение останется в `x` после цикла?
+            explanation: |
+              Значения по шагам: 1, 2, 4, 8, 16. На 16 условие `x < 10` уже ложно, поэтому печатается 16.
+            code: |
+              int x = 1;
+              while (x < 10) {
+                  x = x * 2;
+              }
+              System.out.println(x);
+            answers:
+              - "16"
+          - id: loops-while-3
+            type: CHOICE
+            prompt: Когда цикл `while` становится бесконечным?
+            explanation: |
+              Цикл продолжается, пока условие истинно. Если тело никогда не делает условие ложным, повторы не кончаются.
+            choices:
+              - id: a
+                text: Если в теле нет System.out.println
+              - id: b
+                text: Если условие может никогда не стать ложным
+              - id: c
+                text: Если переменная имеет тип int
+              - id: d
+                text: Если цикл написан после объявления переменной
+            correctId: b
+
+  - id: methods
+    title: Методы
+    summary: Свои методы, параметры и return.
+    lessons:
+      - id: methods-intro
+        title: Свой метод
+        theory: |
+          Метод — именованный кусок программы. Его вызывают по имени, чтобы не копировать один и тот же код.
+
+          ```java
+          public static int add(int a, int b) {
+              return a + b;
+          }
+          ```
+
+          - `int` перед именем — тип результата.
+          - `add` — имя метода.
+          - `int a, int b` — параметры. Конкретные числа приходят в момент вызова.
+          - `return` отдаёт результат и заканчивает метод.
+
+          Вызов `add(2, 3)` вернёт 5.
+
+          Если метод ничего не возвращает, а только делает работу, вместо типа пишут `void`.
+
+          В заданиях на код класс называется так, как сказано в условии. Имена методов и типы параметров менять нельзя: проверка вызывает их именно так.
+        exercises:
+          - id: methods-intro-1
+            type: CHOICE
+            prompt: Что делает `return` внутри метода?
+            explanation: |
+              `return` отдаёт значение вызывающему коду и завершает метод. Команды после выполненного `return` не выполняются.
+            choices:
+              - id: a
+                text: Объявляет новую переменную
+              - id: b
+                text: Отдаёт результат и завершает метод
+              - id: c
+                text: Печатает текст на экран
+              - id: d
+                text: Начинает цикл
+            correctId: b
+          - id: methods-intro-2
+            type: PREDICT
+            prompt: Что напечатает вызов в последней строке?
+            explanation: |
+              `doubleIt(6)` возвращает `6 * 2`, то есть 12. Именно это число попадает в `println`.
+            code: |
+              public static int doubleIt(int n) {
+                  return n * 2;
+              }
+
+              System.out.println(doubleIt(6));
+            answers:
+              - "12"
+          - id: methods-intro-3
+            type: CODE
+            prompt: |
+              Напишите метод `add`, который возвращает сумму двух целых чисел. Класс `Solution` и сигнатуру оставьте как в заготовке.
+            explanation: |
+              Тело метода состоит из одной строки: `return a + b;`
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int add(int a, int b) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.add(2, 3), 5, "add(2, 3)");
+                      jt.Check.eq(Solution.add(-1, 1), 0, "add(-1, 1)");
+                      jt.Check.eq(Solution.add(0, 0), 0, "add(0, 0)");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: methods-return
+        title: Несколько return
+        theory: |
+          В методе может быть несколько `return`. Сработает первый, до которого дошло выполнение.
+
+          ```java
+          public static int sign(int n) {
+              if (n > 0) {
+                  return 1;
+              }
+              if (n < 0) {
+                  return -1;
+              }
+              return 0;
+          }
+          ```
+
+          Все возвращаемые значения должны совпадать с типом метода. Для `boolean` возвращают `true` или `false`.
+
+          Модуль числа: если число отрицательное, возвращают его с обратным знаком, иначе возвращают само число. Ноль оставляют нулём.
+        exercises:
+          - id: methods-return-1
+            type: CODE
+            prompt: |
+              Метод `sign` возвращает 1, если `n` больше нуля, -1, если меньше, и 0, если `n` равен нулю.
+            explanation: |
+              Две ветки `if` возвращают 1 и -1. После них остаётся случай нуля: `return 0;`
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int sign(int n) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sign(5), 1, "sign(5)");
+                      jt.Check.eq(Solution.sign(-3), -1, "sign(-3)");
+                      jt.Check.eq(Solution.sign(0), 0, "sign(0)");
+                      jt.Check.ok();
+                  }
+              }
+          - id: methods-return-2
+            type: CODE
+            prompt: |
+              Метод `abs` возвращает модуль числа: расстояние от `n` до нуля. Для отрицательного числа это то же число без минуса.
+            explanation: |
+              Если `n < 0`, возвращают `-n`. Иначе возвращают `n`.
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int abs(int n) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.abs(-4), 4, "abs(-4)");
+                      jt.Check.eq(Solution.abs(4), 4, "abs(4)");
+                      jt.Check.eq(Solution.abs(0), 0, "abs(0)");
+                      jt.Check.ok();
+                  }
+              }
+          - id: methods-return-3
+            type: CODE
+            prompt: |
+              Метод `isEven` возвращает `true`, если `n` чётное, и `false`, если нечётное. Ноль считайте чётным. Отрицательные чётные числа тоже чётные.
+            explanation: |
+              Чётность проверяют остатком: `return n % 2 == 0;`
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static boolean isEven(int n) {
+                      return false;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.isEven(4), true, "4");
+                      jt.Check.eq(Solution.isEven(7), false, "7");
+                      jt.Check.eq(Solution.isEven(0), true, "0");
+                      jt.Check.eq(Solution.isEven(-2), true, "-2");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: arrays
+    title: Массивы
+    summary: Несколько значений одного типа под одним именем и обход циклом.
+    lessons:
+      - id: arrays-intro
+        title: Массив
+        theory: |
+          Массив хранит несколько значений одного типа.
+
+          ```java
+          int[] nums = {10, 20, 30};
+          ```
+
+          Индексы начинаются с нуля. `nums[0]` равен 10, `nums[1]` равен 20. `nums.length` — длина, здесь она равна 3. Последний индекс — это `length - 1`.
+
+          Выход за границу, например `nums[3]`, останавливает программу с ошибкой `ArrayIndexOutOfBoundsException`.
+
+          Пустой массив записывают так: `int[] empty = {};`. Его длина равна 0.
+        exercises:
+          - id: arrays-intro-1
+            type: PREDICT
+            prompt: Что напечатает обращение к элементу?
+            explanation: |
+              Индексация с нуля. Элемент с индексом 0 — это 10.
+            code: |
+              int[] nums = {10, 20, 30};
+              System.out.println(nums[0]);
+            answers:
+              - "10"
+          - id: arrays-intro-2
+            type: PREDICT
+            prompt: Что напечатает программа?
+            explanation: |
+              В фигурных скобках три числа, поэтому `length` равен 3. Это поле, а не вызов метода: скобок после `length` нет.
+            code: |
+              int[] nums = {10, 20, 30};
+              System.out.println(nums.length);
+            answers:
+              - "3"
+          - id: arrays-intro-3
+            type: CHOICE
+            prompt: Чему равен индекс последнего элемента массива `a`, если в нём есть хотя бы один элемент?
+            explanation: |
+              Индексы идут от 0 до `length - 1`. Индекс, равный `length`, уже за границей.
+            choices:
+              - id: a
+                text: a.length
+              - id: b
+                text: a.length - 1
+              - id: c
+                text: "0"
+              - id: d
+                text: "1"
+            correctId: b
+
+      - id: arrays-walk
+        title: Обход массива
+        theory: |
+          Массив читают циклом.
+
+          ```java
+          int[] nums = {1, 2, 3};
+          int s = 0;
+          for (int i = 0; i < nums.length; i++) {
+              s = s + nums[i];
+          }
+          ```
+
+          Условие пишут как `i < nums.length`, а не `i <= nums.length`. Иначе на последнем шаге индекс выйдет за границу.
+
+          Если сам индекс не нужен, тот же обход короче:
+
+          ```java
+          for (int value : nums) {
+              s = s + value;
+          }
+          ```
+
+          Такой цикл берёт значения по порядку. Чтобы заменить элемент, нужен индекс и первая форма.
+        exercises:
+          - id: arrays-walk-1
+            type: PREDICT
+            prompt: Что напечатает программа?
+            explanation: |
+              Цикл складывает 1, 2 и 3. Сумма равна 6.
+            code: |
+              int[] nums = {1, 2, 3};
+              int s = 0;
+              for (int value : nums) {
+                  s = s + value;
+              }
+              System.out.println(s);
+            answers:
+              - "6"
+          - id: arrays-walk-2
+            type: CODE
+            prompt: |
+              Метод `sum` возвращает сумму элементов массива. Пустой массив даёт 0. `null` в метод не передают.
+            explanation: |
+              Заведите локальную сумму и прибавьте к ней каждый элемент. Удобен цикл `for (int value : a)`.
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int sum(int[] a) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sum(new int[]{1, 2, 3}), 6, "{1, 2, 3}");
+                      jt.Check.eq(Solution.sum(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.sum(new int[]{-1, 5}), 4, "{-1, 5}");
+                      jt.Check.ok();
+                  }
+              }
+          - id: arrays-walk-3
+            type: CODE
+            prompt: |
+              Метод `countPositive` считает, сколько в массиве чисел строго больше нуля. Ноль и отрицательные не считаются.
+            explanation: |
+              Заведите счётчик. В цикле увеличивайте его на 1, когда `value > 0`.
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int countPositive(int[] a) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.countPositive(new int[]{1, -2, 3, 0}), 2, "{1, -2, 3, 0}");
+                      jt.Check.eq(Solution.countPositive(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.countPositive(new int[]{-5, -1}), 0, "только отрицательные");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: oop
+    title: Классы и объекты
+    summary: Класс как чертёж, объект, поля, методы и конструктор.
+    lessons:
+      - id: oop-class
+        title: Класс и объект
+        theory: |
+          Класс описывает устройство объектов: какие данные они хранят и что умеют делать.
+
+          ```java
+          public class Counter {
+              private int value;
+
+              public void inc() {
+                  value = value + 1;
+              }
+
+              public int get() {
+                  return value;
+              }
+          }
+          ```
+
+          `Counter` — чертёж. Объект создают через `new`:
+
+          ```java
+          Counter c = new Counter();
+          c.inc();
+          ```
+
+          `value` — поле. У каждого объекта своё. `private` прячет поле от внешнего кода: снаружи вызывают `c.inc()`, а не пишут `c.value = 100`.
+
+          Новое числовое поле равно 0, `boolean` равен `false`, поле-объект равно `null`.
+
+          Публичный класс лежит в файле с тем же именем: класс `Counter` — в `Counter.java`.
+        exercises:
+          - id: oop-class-1
+            type: CHOICE
+            prompt: Чем класс отличается от объекта?
+            explanation: |
+              Класс описывает устройство. Объект — конкретный экземпляр, созданный через `new`. Таких экземпляров может быть много.
+            choices:
+              - id: a
+                text: Класс — конкретный счётчик в памяти, объект — описание
+              - id: b
+                text: Класс описывает устройство, объект — конкретный экземпляр
+              - id: c
+                text: Это два названия одного и того же
+              - id: d
+                text: Объект в программе всегда один
+            correctId: b
+          - id: oop-class-2
+            type: PREDICT
+            prompt: |
+              Что напечатает фрагмент, если `Counter` устроен как в тексте урока?
+            explanation: |
+              Новый счётчик равен 0. Два вызова `inc` поднимают его до 2.
+            code: |
+              Counter c = new Counter();
+              c.inc();
+              c.inc();
+              System.out.println(c.get());
+            answers:
+              - "2"
+          - id: oop-class-3
+            type: FILL
+            prompt: Создайте новый объект класса `Counter` и положите его в переменную `c`.
+            explanation: |
+              Объект создают ключевым словом `new` и круглыми скобками: `Counter c = new Counter();`
+            template: "Counter c = ___;"
+            blanks:
+              - ["new Counter()"]
+
+      - id: oop-methods
+        title: Поля и методы
+        theory: |
+          Метод объекта читает и меняет поля этого объекта. К полю внутри класса обращаются по имени.
+
+          ```java
+          public void inc() {
+              value = value + 1;
+          }
+          ```
+
+          Вызов `c.inc()` меняет поле именно у `c`. Другой объект `Counter` от этого не изменится.
+
+          Если метод не смотрит на поля, а только считает ответ по аргументам, его помечают `static` и вызывают через имя класса: `Solution.hello("Аня")`.
+        exercises:
+          - id: oop-methods-1
+            type: CODE
+            prompt: |
+              Допишите класс `Counter`. Поле `value` уже объявлено. `inc` увеличивает его на 1, `get` возвращает текущее значение. У двух разных объектов значения независимы.
+            explanation: |
+              `inc` делает `value = value + 1`, а `get` возвращает `value`. Новое поле `int` и так равно нулю, отдельно обнулять его не нужно.
+            fileName: Counter.java
+            starter: |
+              public class Counter {
+                  private int value;
+
+                  public void inc() {
+                  }
+
+                  public int get() {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      Counter a = new Counter();
+                      jt.Check.eq(a.get(), 0, "новый счётчик");
+                      a.inc();
+                      a.inc();
+                      jt.Check.eq(a.get(), 2, "два вызова inc");
+                      Counter b = new Counter();
+                      b.inc();
+                      jt.Check.eq(b.get(), 1, "другой объект");
+                      jt.Check.eq(a.get(), 2, "первый объект не изменился");
+                      jt.Check.ok();
+                  }
+              }
+          - id: oop-methods-2
+            type: CODE
+            prompt: |
+              Метод `hello` возвращает строку `Привет, ` и сразу за ней имя. Для аргумента `Аня` результат — `Привет, Аня`.
+            explanation: |
+              Строки склеивают плюсом: `return "Привет, " + name;`
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static String hello(String name) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.hello("Аня"), "Привет, Аня", "Аня");
+                      jt.Check.eq(Solution.hello("мир"), "Привет, мир", "мир");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: oop-ctor
+        title: Конструктор
+        theory: |
+          Конструктор задаёт начальные значения полей. Его имя совпадает с именем класса, а типа возвращаемого значения нет.
+
+          ```java
+          public class Point {
+              private int x;
+              private int y;
+
+              public Point(int x, int y) {
+                  this.x = x;
+                  this.y = y;
+              }
+
+              public int sum() {
+                  return x + y;
+              }
+          }
+          ```
+
+          `this.x` — поле объекта, `x` — параметр. Присваивание `x = x` не меняет поле: справа и слева один и тот же параметр.
+
+          Если конструктор написан, Java не добавляет пустой конструктор сама. Вызов `new Point()` без аргументов тогда не скомпилируется.
+        exercises:
+          - id: oop-ctor-1
+            type: CHOICE
+            prompt: Зачем в конструкторе пишут `this.x = x`?
+            explanation: |
+              Параметр и поле названы одинаково. `this.x` указывает на поле объекта, `x` без приставки — на параметр. Так параметр сохраняется в объекте.
+            choices:
+              - id: a
+                text: Чтобы создать второй объект
+              - id: b
+                text: Чтобы записать параметр в поле с тем же именем
+              - id: c
+                text: Чтобы напечатать x
+              - id: d
+                text: this обязателен в любом присваивании
+            correctId: b
+          - id: oop-ctor-2
+            type: CODE
+            prompt: |
+              Допишите конструктор класса `Point`: он должен запомнить переданные `x` и `y` в полях. Метод `sum` уже возвращает сумму полей.
+            explanation: |
+              В конструкторе нужны две строки: `this.x = x;` и `this.y = y;`. Без `this` поля останутся нулями.
+            fileName: Point.java
+            starter: |
+              public class Point {
+                  private int x;
+                  private int y;
+
+                  public Point(int x, int y) {
+                  }
+
+                  public int sum() {
+                      return x + y;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Point(1, 2).sum(), 3, "(1, 2)");
+                      jt.Check.eq(new Point(-1, 4).sum(), 3, "(-1, 4)");
+                      jt.Check.eq(new Point(0, 0).sum(), 0, "(0, 0)");
+                      jt.Check.ok();
+                  }
+              }
+          - id: oop-ctor-3
+            type: CODE
+            prompt: |
+              Конструктор `Rectangle` уже запоминает ширину и высоту. Напишите метод `area`, который возвращает площадь. Стороны в проверке неотрицательные.
+            explanation: |
+              Площадь прямоугольника — произведение сторон: `return width * height;`
+            fileName: Rectangle.java
+            starter: |
+              public class Rectangle {
+                  private int width;
+                  private int height;
+
+                  public Rectangle(int width, int height) {
+                      this.width = width;
+                      this.height = height;
+                  }
+
+                  public int area() {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Rectangle(3, 4).area(), 12, "3 на 4");
+                      jt.Check.eq(new Rectangle(0, 5).area(), 0, "нулевая ширина");
+                      jt.Check.eq(new Rectangle(10, 10).area(), 100, "квадрат");
+                      jt.Check.ok();
+                  }
+              }
