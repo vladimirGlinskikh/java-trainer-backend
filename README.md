@@ -27,7 +27,7 @@ mvn spring-boot:run
 
 Сервер слушает порт 8080. При старте читает `src/main/resources/content/course.yaml`, проверяет его и пишет в лог, найден ли образ песочницы. База появляется в каталоге `data` рядом с рабочим каталогом процесса: это файл H2 `data/trainer.mv.db`.
 
-Образ для своего кода в этот репозиторий не входит. Сервер ищет локальный тег `java-trainer-runner:1`. Соберите его из каталога `runner`, в котором лежат `Dockerfile`, `Check.java` и `RunnerMain.java`:
+Сервер ищет локальный тег `java-trainer-runner:1`. Исходники лежат в каталоге `runner`: `Dockerfile`, `Check.java` и `RunnerMain.java`. Соберите образ из корня репозитория:
 
 ```bash
 docker build -t java-trainer-runner:1 runner
