@@ -1,0 +1,1817 @@
+id: streams
+title: Потоки данных
+summary: "Конвейер java.util.stream по документации Java 21: источники, промежуточные и терминальные операции, свёртка, порядок встречи и параллельный режим. Нужны переменные, методы, массивы и классы из курса «С нуля до ООП»."
+level: После ООП
+accent: teal
+follows: С нуля до ООП
+startLabel: Начать с конвейера
+modules:
+  - id: stream-pipeline
+    title: Конвейер
+    summary: Поток не хранит элементы. Конвейер состоит из источника, промежуточных операций и одной терминальной.
+    lessons:
+      - id: stream-intro
+        title: Что такое поток
+        theory: |
+          Поток (`stream`) из пакета `java.util.stream` описывает вычисление над последовательностью элементов. Это не коллекция и не копия массива.
+
+          Документация пакета отличает поток от коллекции пятью свойствами.
+
+          - Поток не хранит элементы. Он проводит их от источника через операции. Источником бывает массив, коллекция, функция-генератор или канал ввода.
+          - Операция возвращает результат и не меняет источник. Фильтрация строит новый поток, а не удаляет элементы из массива.
+          - Промежуточные операции ленивые. Обход источника начинается, когда запускается терминальная операция.
+          - Поток может быть бесконечным. Коллекция всегда конечного размера. Короткозамыкающие операции `limit` и `findFirst` позволяют закончить вычисление и на бесконечном источнике.
+          - Элементы читаются один раз. Чтобы пройти источник снова, поток открывают заново.
+
+          ```java
+          import java.util.stream.IntStream;
+
+          int sum = IntStream.rangeClosed(1, 4).sum();
+          ```
+
+          `rangeClosed(1, 4)` даёт числа 1, 2, 3 и 4. `sum()` складывает их. Результат равен 10.
+
+          Рядом с объектным `Stream` есть примитивные потоки `IntStream`, `LongStream` и `DoubleStream`. У `IntStream` есть `sum()`. У `Stream<Integer>` такой операции нет: там сумму считают свёрткой `reduce`.
+
+          В файле нужен импорт. В заданиях, где вы пишете свой метод, импорт уже стоит в заготовке.
+        exercises:
+          - id: stream-intro-1
+            type: CHOICE
+            prompt: Что такое поток в пакете `java.util.stream`?
+            explanation: |
+              Поток проводит элементы источника через конвейер. Сам он элементы не хранит. Результат появляется у терминальной операции, например у `sum()`.
+            choices:
+              - id: a
+                text: Коллекция, в которой сразу лежит копия элементов
+              - id: b
+                text: Конвейер вычисления от источника к терминальной операции
+              - id: c
+                text: Цикл, который по ходу меняет исходный массив
+              - id: d
+                text: Список, который можно читать повторно из той же переменной
+            correctId: b
+          - id: stream-intro-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `rangeClosed(1, 4)` включает обе границы. Сумма `1 + 2 + 3 + 4` равна 10.
+            code: |
+              int sum = IntStream.rangeClosed(1, 4).sum();
+              System.out.println(sum);
+            answers:
+              - "10"
+          - id: stream-intro-3
+            type: CHOICE
+            prompt: Какое свойство потока прямо записано в документации пакета?
+            explanation: |
+              Поток потребляется один раз. Повторный проход начинают новым потоком из того же источника. Хранилищем элементов поток не является.
+            choices:
+              - id: a
+                text: Элементы одного потока читаются один раз
+              - id: b
+                text: Поток всегда хранит копию источника
+              - id: c
+                text: Промежуточная операция сразу обходит весь источник
+              - id: d
+                text: Терминальная операция дописывает элементы в исходный массив
+            correctId: a
+          - id: stream-intro-4
+            type: FILL
+            prompt: Допишите вызов, который складывает числа 1, 2 и 3.
+            explanation: |
+              `sum()` — терминальная операция `IntStream`. Она запускает проход и возвращает сумму. Для пустого потока сумма равна 0.
+            template: "int sum = IntStream.rangeClosed(1, 3).___;"
+            blanks:
+              - ["sum()"]
+
+      - id: stream-source
+        title: Источники
+        theory: |
+          У конвейера есть источник. Дальше идут ноль или больше промежуточных операций и ровно одна терминальная.
+
+          Целые числа чаще всего берут так.
+
+          `IntStream.range(1, 4)` даёт 1, 2 и 3. Правая граница в диапазон не входит.
+
+          `IntStream.rangeClosed(1, 4)` даёт 1, 2, 3 и 4. Если левая граница больше правой, оба метода дают пустой поток, а `sum()` на нём равен 0.
+
+          `IntStream.of(2, 4, 6)` берёт перечисленные числа. Массив `int[]` открывают методом `Arrays.stream(values)`. У этого потока есть `sum()` и `count()`.
+
+          `Stream.of("а", "б")` строит поток строк. Тому же методу можно передать массив `String[]`: элементы массива станут элементами потока, потому что параметр объявлен как переменное число аргументов.
+
+          С массивом `int[]` так не выходит. `Stream.of(nums)` видит один объект — сам массив. Числа из него достаёт `Arrays.stream(nums)`.
+
+          `Stream.empty()` не содержит элементов. `Stream.ofNullable(value)` даёт один элемент, а для `null` — пустой поток.
+
+          Коллекция открывается методом `stream()`. Фиксированный список из двух строк записывают как `List.of("раз", "два")`. Вызов `list.stream()` — обычный источник из документации пакета. Потоки ещё бывают из файла и из генератора. В этом курсе источники — фабрики `Stream` и `IntStream`, массивы и списки.
+
+          `count()` возвращает `long`. На печати три элемента выглядят как `3`.
+        exercises:
+          - id: stream-source-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Правая граница `range` в набор не входит.
+            explanation: |
+              `range(1, 4)` содержит 1, 2 и 3. `count()` равен 3.
+            code: |
+              System.out.println(IntStream.range(1, 4).count());
+            answers:
+              - "3"
+          - id: stream-source-2
+            type: CHOICE
+            prompt: Сколько чисел в `IntStream.range(1, 5)`?
+            explanation: |
+              `range` не включает правый конец. В потоке числа 1, 2, 3 и 4. Число 5 даёт `rangeClosed(1, 5)`.
+            choices:
+              - id: a
+                text: "5"
+              - id: b
+                text: "4"
+              - id: c
+                text: "1"
+              - id: d
+                text: "0"
+            correctId: b
+          - id: stream-source-3
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `nums` имеет тип `int[]`.
+            explanation: |
+              `Stream.of` для `int[]` получает один аргумент — массив целиком. Поток содержит один элемент. Числа 1, 2 и 3 откроет `Arrays.stream(nums)`, и `count()` будет равен 3.
+            code: |
+              int[] nums = {1, 2, 3};
+              System.out.println(Stream.of(nums).count());
+            answers:
+              - "1"
+          - id: stream-source-4
+            type: CODE
+            prompt: |
+              Метод `sumClosed` возвращает сумму целых от `from` до `to` включительно. Для `1` и `3` это `6`. Если границы равны, результат равен этому числу. Если `from` больше `to`, диапазон пуст и результат равен `0`.
+            explanation: |
+              `IntStream.rangeClosed(from, to)` включает обе границы. При `from > to` поток пуст. `sum()` складывает элементы, а у пустого потока сумма равна 0.
+            fileName: Solution.java
+            starter: |
+              import java.util.stream.IntStream;
+
+              public class Solution {
+                  public static int sumClosed(int from, int to) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumClosed(1, 3), 6, "1..3");
+                      jt.Check.eq(Solution.sumClosed(0, 0), 0, "ноль");
+                      jt.Check.eq(Solution.sumClosed(2, 2), 2, "одна граница");
+                      jt.Check.eq(Solution.sumClosed(-1, 1), 0, "-1..1");
+                      jt.Check.eq(Solution.sumClosed(3, 1), 0, "пустой диапазон");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-stages
+        title: Две фазы конвейера
+        theory: |
+          Операции делятся на промежуточные и терминальные.
+
+          Промежуточная операция возвращает новый поток. Она всегда ленивая. Вызов `filter` сам по себе ничего не отбирает: он запоминает условие. Обход источника начинается в терминальной операции.
+
+          Терминальная операция даёт результат или побочный эффект. `sum()`, `count()`, `reduce` и `collect` — терминальные. После неё конвейер потреблён. Спецификация разрешает реализации бросить `IllegalStateException`, если тот же поток используют ещё раз. Новый проход начинают от источника.
+
+          Почти все терминальные операции жадные: они доходят до конца обхода, прежде чем вернуть управление. Исключение — `iterator()` и `spliterator()`. Это запасной выход, когда готовых операций не хватает. В курсе они не нужны.
+
+          Ленивость позволяет слить шаги в один проход и не смотреть лишние элементы. Поиск первой длинной строки не обязан читать хвост источника.
+
+          Порядок шагов входит в смысл конвейера. Каждый шаг видит то, что оставил предыдущий.
+
+          ```java
+          int result = IntStream.of(1, 2, 3)
+                  .map(n -> n * 10)
+                  .filter(n -> n > 15)
+                  .sum();
+          ```
+
+          Сначала числа становятся 10, 20 и 30. Условие `n > 15` оставляет 20 и 30. Сумма равна 50. Если `filter(n -> n > 15)` поставить до `map`, исходные 1, 2 и 3 отсеются все, и сумма будет 0.
+        exercises:
+          - id: stream-stages-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `map` умножает числа раньше фильтра. Остаются 20 и 30. Сумма равна 50.
+            code: |
+              int result = IntStream.of(1, 2, 3)
+                      .map(n -> n * 10)
+                      .filter(n -> n > 15)
+                      .sum();
+              System.out.println(result);
+            answers:
+              - "50"
+          - id: stream-stages-2
+            type: CHOICE
+            prompt: Когда начинается обход источника?
+            explanation: |
+              Промежуточные операции только строят конвейер. Обход запускает терминальная операция. До неё элементы не читаются.
+            choices:
+              - id: a
+                text: В момент вызова filter или map
+              - id: b
+                text: Когда выполняется терминальная операция
+              - id: c
+                text: Сразу при вызове IntStream.of
+              - id: d
+                text: При каждом присваивании потока переменной
+            correctId: b
+          - id: stream-stages-3
+            type: CHOICE
+            prompt: Что говорит спецификация о второй терминальной операции на том же потоке?
+            explanation: |
+              После терминальной операции конвейер потреблён. Для тех же элементов поток получают из источника заново. Реализация имеет право бросить `IllegalStateException`, если заметит повторное использование.
+            choices:
+              - id: a
+                text: Поток уже потреблён, новый проход начинают от источника
+              - id: b
+                text: sum можно вызывать на той же переменной сколько угодно раз
+              - id: c
+                text: Вторая операция возвращает 0 и не бросает исключение по контракту
+              - id: d
+                text: Промежуточные операции сами повторяют проход
+            correctId: a
+          - id: stream-stages-4
+            type: FILL
+            prompt: Поставьте терминальную операцию, которая вернёт число элементов после фильтра.
+            explanation: |
+              `count()` терминальная. Она запускает конвейер и возвращает `long`.
+            template: "long count = IntStream.of(1, 2, 3).filter(n -> n > 1).___;"
+            blanks:
+              - ["count()"]
+
+      - id: stream-lambda
+        title: Лямбда и ссылка на метод
+        theory: |
+          Аргумент `filter`, `map` и `reduce` — поведенческий параметр. В документации это объект функционального интерфейса. На практике его записывают лямбдой или ссылкой на метод.
+
+          ```java
+          IntStream.of(1, 2, 3, 4)
+                  .filter(n -> n % 2 == 0)
+                  .sum();
+          ```
+
+          Слева от `->` параметр. Справа выражение, которое считается телом. Имя `n` локальное: оно живёт только внутри лямбды.
+
+          Если тела в одно выражение мало, пишут блок со скобками и `return`. Для условия фильтрации хватает выражения.
+
+          Ссылка на метод вызывает уже существующий метод и не пишет параметр заново.
+
+          ```java
+          Stream.of("а", "бб").mapToInt(String::length).sum();
+          ```
+
+          `String::length` — тот же шаг, что `s -> s.length()`. `Integer::sum` — тот же шаг, что `(a, b) -> a + b`.
+
+          У лямбды есть роль, и её видно по операции.
+
+          - `filter`, `anyMatch`, `allMatch` ждут проверку: по элементу получается `boolean`.
+          - `map` и `mapToInt` ждут преобразование элемента в новое значение.
+          - `forEach` ждёт действие с элементом.
+          - `reduce` с двумя аргументами ждёт функцию, которая собирает два значения в одно.
+
+          Спецификация просит, чтобы такой параметр не менял источник потока и не зависел от состояния, которое само меняется во время прохода. Иначе результат, особенно в параллельном режиме, становится неопределённым. Об этом отдельные уроки в конце курса.
+        exercises:
+          - id: stream-lambda-1
+            type: CHOICE
+            prompt: Что делает запись `n -> n % 2 == 0` в вызове `filter`?
+            explanation: |
+              Это поведенческий параметр. Для каждого элемента выражение даёт `boolean`. `filter` запоминает его и применяет во время терминальной операции.
+            choices:
+              - id: a
+                text: Объявляет метод класса с именем n
+              - id: b
+                text: Описывает проверку одного элемента
+              - id: c
+                text: Сразу печатает все чётные числа
+              - id: d
+                text: Создаёт массив из чётных чисел
+            correctId: b
+          - id: stream-lambda-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `String::length` берёт длину каждой строки. Длины 1 и 2. Сумма равна 3.
+            code: |
+              int sum = Stream.of("а", "бб").mapToInt(String::length).sum();
+              System.out.println(sum);
+            answers:
+              - "3"
+          - id: stream-lambda-3
+            type: FILL
+            prompt: Запишите ссылку на метод `length` класса `String`.
+            explanation: |
+              Слева от `::` тип, справа имя метода. Параметр лямбды при такой записи не нужен.
+            template: "Stream.of(\"а\", \"бб\").mapToInt(___).sum()"
+            blanks:
+              - ["String::length"]
+          - id: stream-lambda-4
+            type: CHOICE
+            prompt: Какая запись означает то же преобразование, что `s -> s.trim()`?
+            explanation: |
+              `String::trim` — ссылка на метод. Для каждой строки вызывается `trim`, пробелы по краям снимаются.
+            choices:
+              - id: a
+                text: String::trim
+              - id: b
+                text: trim::String
+              - id: c
+                text: s.trim
+              - id: d
+                text: String.trim()
+            correctId: a
+
+  - id: stream-intermediate
+    title: Промежуточные операции
+    summary: "filter и map обрабатывают элемент независимо от соседей. distinct, sorted, limit и skip помнят уже просмотренное."
+    lessons:
+      - id: stream-filter
+        title: filter
+        theory: |
+          `filter` — промежуточная операция без состояния. Для нового элемента ей не нужно помнить предыдущие. Она оставляет те элементы, для которых проверка вернула `true`.
+
+          ```java
+          int sum = IntStream.of(1, 2, 3, 4)
+                  .filter(n -> n % 2 == 0)
+                  .sum();
+          ```
+
+          Чётные здесь 2 и 4. Сумма равна 6. Ноль тоже чётный: остаток от деления на 2 равен 0. Исходный набор `of` от фильтра не меняется.
+
+          `filter` стоит в конвейере раньше тяжёлого шага, если отбор можно решить по самому элементу. Отброшенный элемент дальше не идёт.
+
+          Проверка должна быть без помех источнику. Лямбда, которая во время фильтра добавляет элемент в тот же список, нарушает правило невмешательства.
+        exercises:
+          - id: stream-filter-1
+            type: CHOICE
+            prompt: Какие элементы `filter` передаёт дальше по конвейеру?
+            explanation: |
+              Проверка вызывается для элементов во время терминальной операции. Дальше идут только те, для которых она вернула `true`.
+            choices:
+              - id: a
+                text: Все элементы, каждый заменён новым значением
+              - id: b
+                text: Только те, для которых проверка вернула true
+              - id: c
+                text: Только первый элемент
+              - id: d
+                text: Элементы в обратном порядке
+            correctId: b
+          - id: stream-filter-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Чётные числа — 2 и 4. Их сумма равна 6.
+            code: |
+              int sum = IntStream.of(1, 2, 3, 4)
+                      .filter(n -> n % 2 == 0)
+                      .sum();
+              System.out.println(sum);
+            answers:
+              - "6"
+          - id: stream-filter-3
+            type: FILL
+            prompt: Оставьте только числа, которые строго больше нуля.
+            explanation: |
+              Сравнение `n > 0` отсекает ноль и отрицательные. Ноль условию не удовлетворяет.
+            template: "IntStream.of(-1, 2, 0).filter(n -> n > ___).sum()"
+            blanks:
+              - ["0"]
+          - id: stream-filter-4
+            type: CODE
+            prompt: |
+              Метод `countEven` возвращает, сколько в массиве чётных чисел. Ноль и отрицательные чётные тоже считаются: у них остаток от деления на 2 равен 0. Для `{-2, -1, 0}` результат `2`. Пустой массив даёт `0`.
+            explanation: |
+              `Arrays.stream(values)` открывает `int[]`. `filter(n -> n % 2 == 0)` оставляет чётные. `count()` возвращает `long`.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static long countEven(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.countEven(new int[]{-2, -1, 0}), 2L, "ноль и минус");
+                      jt.Check.eq(Solution.countEven(new int[]{1, 2, 2, 3}), 2L, "два чётных");
+                      jt.Check.eq(Solution.countEven(new int[]{}), 0L, "пустой");
+                      jt.Check.eq(Solution.countEven(new int[]{1, 3}), 0L, "только нечётные");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-map
+        title: map
+        theory: |
+          `map` тоже без состояния. Он получает из каждого элемента новое значение и сохраняет число элементов. `filter` решает, идти ли элементу дальше. `map` элемент не выбрасывает.
+
+          ```java
+          int sum = IntStream.of(1, 2, 3)
+                  .map(n -> n * 10)
+                  .sum();
+          ```
+
+          Числа становятся 10, 20 и 30. Сумма равна 60.
+
+          Объектный поток и примитивный — разные типы. `map` у `Stream<String>` возвращает снова `Stream`. Чтобы получить `IntStream` и вызвать `sum()`, нужен `mapToInt`.
+
+          ```java
+          int sum = Stream.of("а", "бб", "в")
+                  .mapToInt(String::length)
+                  .sum();
+          ```
+
+          Длины 1, 2 и 1. Сумма равна 4. Обратный переход делает `boxed()`: `IntStream` становится `Stream<Integer>`. Это нужно методам, которые есть только у объектного потока, например `collect`.
+
+          `mapToLong` и `mapToDouble` устроены так же. У `DoubleStream` нет `range`: дробный диапазон в пакете не задан.
+        exercises:
+          - id: stream-map-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `map` умножает каждое число на 10. Сумма `10 + 20 + 30` равна 60. Элементов по-прежнему три.
+            code: |
+              int sum = IntStream.of(1, 2, 3)
+                      .map(n -> n * 10)
+                      .sum();
+              System.out.println(sum);
+            answers:
+              - "60"
+          - id: stream-map-2
+            type: CHOICE
+            prompt: Чем `map` отличается от `filter`?
+            explanation: |
+              `map` строит новое значение из каждого элемента и сохраняет их число. `filter` решает, проходит элемент дальше или нет.
+            choices:
+              - id: a
+                text: map оставляет часть элементов, filter меняет каждый
+              - id: b
+                text: map получает новое значение из старого и сохраняет число элементов
+              - id: c
+                text: Это две записи одной операции
+              - id: d
+                text: map работает только со строками
+            correctId: b
+          - id: stream-map-3
+            type: FILL
+            prompt: Переведите поток строк в поток длин.
+            explanation: |
+              `mapToInt` возвращает `IntStream`. Ссылка `String::length` берёт длину строки. Дальше можно вызвать `sum()`.
+            template: "Stream.of(\"а\", \"бб\").___(String::length).sum()"
+            blanks:
+              - ["mapToInt"]
+          - id: stream-map-4
+            type: CODE
+            prompt: |
+              Метод `sumDoubled` удваивает каждое число массива и возвращает сумму. Для `{1, 2, 3}` результат `12`. Пустой массив даёт `0`.
+            explanation: |
+              `Arrays.stream(values)` открывает массив. `map(n -> n * 2)` удваивает элемент. `sum()` складывает результат.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumDoubled(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumDoubled(new int[]{1, 2, 3}), 12, "{1, 2, 3}");
+                      jt.Check.eq(Solution.sumDoubled(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.sumDoubled(new int[]{-1, 4}), 6, "{-1, 4}");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-flatmap
+        title: flatMap
+        theory: |
+          `map` заменяет элемент одним значением. `flatMap` заменяет элемент потоком, а затем снимает один уровень вложенности. В документации это преобразование «один ко многим».
+
+          ```java
+          String text = Stream.of(List.of("а", "б"), List.of(), List.of("в"))
+                  .flatMap(List::stream)
+                  .collect(Collectors.joining());
+          ```
+
+          Из трёх списков получается один поток букв `а`, `б`, `в`. Пустой внутренний поток не добавляет элементов. Склейка даёт `абв`.
+
+          Лямбда обязана вернуть поток. Пустой источник внутри записывают как `Stream.empty()`, а не как `null`: `null` приводит к исключению во время прохода.
+
+          Для массива массивов есть примитивный вариант.
+
+          ```java
+          int sum = Arrays.stream(rows).flatMapToInt(Arrays::stream).sum();
+          ```
+
+          `Arrays.stream(rows)` при `int[][]` даёт поток массивов `int[]`. `flatMapToInt(Arrays::stream)` раскрывает каждый в числа. `map` здесь оставил бы поток массивов, и `sum()` по числам был бы недоступен.
+
+          Если замена элемента — это маленькое число новых значений, в Java 16 появился ещё `mapMulti`. Для курса достаточно `flatMap`: он прямо показывает, что на выходе у лямбды поток.
+        exercises:
+          - id: stream-flatmap-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `flatMap` раскрывает каждый список в элементы. Пустой список ничего не добавляет. `joining()` без разделителя склеивает `а`, `б` и `в` в `абв`.
+            code: |
+              String text = Stream.of(List.of("а", "б"), List.of(), List.of("в"))
+                      .flatMap(List::stream)
+                      .collect(Collectors.joining());
+              System.out.println(text);
+            answers:
+              - "абв"
+          - id: stream-flatmap-2
+            type: CHOICE
+            prompt: Что должна вернуть лямбда в `flatMap`?
+            explanation: |
+              `flatMap` ждёт поток на каждый элемент и соединяет эти потоки в один. `map` ждал бы одно значение. `null` вместо потока не подходит.
+            choices:
+              - id: a
+                text: Одно новое значение того же типа
+              - id: b
+                text: Поток элементов, возможно пустой
+              - id: c
+                text: boolean, как в filter
+              - id: d
+                text: "null, если элементов нет"
+            correctId: b
+          - id: stream-flatmap-3
+            type: CODE
+            prompt: |
+              Метод `sumAll` возвращает сумму всех чисел в массиве массивов. Для `{{1, 2}, {3}, {}}` результат `6`. Пустой внешний массив даёт `0`.
+            explanation: |
+              `Arrays.stream(rows)` открывает внешний массив. `flatMapToInt(Arrays::stream)` раскрывает каждый `int[]` в числа. `sum()` складывает уже плоский поток.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumAll(int[][] rows) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumAll(new int[][]{{1, 2}, {3}, {}}), 6, "три ряда");
+                      jt.Check.eq(Solution.sumAll(new int[][]{}), 0, "пусто снаружи");
+                      jt.Check.eq(Solution.sumAll(new int[][]{{-1, 4}}), 3, "один ряд");
+                      jt.Check.eq(Solution.sumAll(new int[][]{{}, {}}), 0, "пустые ряды");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-state
+        title: distinct и sorted
+        theory: |
+          `distinct` и `sorted` — промежуточные операции с состоянием. Им мало текущего элемента.
+
+          `distinct` помнит, какие значения уже прошли. Для упорядоченного потока остаётся первое вхождение каждого значения, сравнение идёт через `equals`. Повтор дальше по потоку отбрасывается.
+
+          ```java
+          long count = Stream.of("а", "б", "а").distinct().count();
+          ```
+
+          Остаются `а` и `б`. Результат равен 2.
+
+          `sorted()` без аргументов ставит элементы в естественном порядке. Строки сравниваются по символам Юникода. Для русских букв это алфавитный порядок. Числа идут по возрастанию.
+
+          `sorted` не может отдать первый результат, пока не увидит все элементы: последний в источнике может оказаться первым в ответе. Поэтому сортировка смотрит источник целиком, если только конвейер не оборвался раньше по другой причине. Это плата за операцию с состоянием. `filter` и `map` устроены иначе: элемент обрабатывается независимо от соседей.
+
+          Свой порядок задают компаратором. `Comparator.comparingInt(String::length)` сортирует строки по длине, короткие раньше длинных.
+
+          ```java
+          Stream.of("бб", "а").sorted(Comparator.comparingInt(String::length))
+          ```
+
+          Сначала идёт `а`, потом `бб`.
+        exercises:
+          - id: stream-state-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `distinct` оставляет первое `а` и `б`. Повторное `а` отбрасывается. Элементов два.
+            code: |
+              long count = Stream.of("а", "б", "а").distinct().count();
+              System.out.println(count);
+            answers:
+              - "2"
+          - id: stream-state-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `sorted()` ставит буквы в естественном порядке: `а`, `б`, `в`. `joining()` без разделителя склеивает их в `абв`.
+            code: |
+              String text = Stream.of("б", "а", "в")
+                      .sorted()
+                      .collect(Collectors.joining());
+              System.out.println(text);
+            answers:
+              - "абв"
+          - id: stream-state-3
+            type: CHOICE
+            prompt: Почему `sorted` относят к операциям с состоянием?
+            explanation: |
+              Место элемента в ответе зависит от остальных элементов. Пока источник не просмотрен, первый результат сортировки неизвестен. `map` обрабатывает элемент отдельно от соседей.
+            choices:
+              - id: a
+                text: Ей нужно увидеть остальные элементы, чтобы поставить текущий на место
+              - id: b
+                text: Она меняет исходный массив
+              - id: c
+                text: Она запускает терминальную операцию сама
+              - id: d
+                text: Она работает только в параллельном режиме
+            correctId: a
+          - id: stream-state-4
+            type: CODE
+            prompt: |
+              Метод `joinSorted` сортирует слова в естественном порядке и склеивает их через запятую и пробел. Для `{"б", "а"}` результат `а, б`. Пустой массив даёт пустую строку. Одно слово возвращается как есть.
+            explanation: |
+              `sorted()` без компаратора использует естественный порядок строк. `Collectors.joining(", ")` ставит разделитель между элементами и не ставит его после последнего.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+              import java.util.stream.Collectors;
+
+              public class Solution {
+                  public static String joinSorted(String[] words) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.joinSorted(new String[]{"б", "а"}), "а, б", "две буквы");
+                      jt.Check.eq(Solution.joinSorted(new String[]{"а"}), "а", "одно слово");
+                      jt.Check.eq(Solution.joinSorted(new String[]{}), "", "пусто");
+                      jt.Check.eq(Solution.joinSorted(new String[]{"я", "а", "м"}), "а, м, я", "три слова");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-limit
+        title: limit и skip
+        theory: |
+          `limit(n)` пропускает дальше не больше `n` элементов в порядке встречи и на этом останавливает запрос к источнику. Это промежуточная операция с состоянием и одновременно короткозамыкающая: на бесконечном потоке она способна дать конечный результат.
+
+          `skip(n)` отбрасывает первые `n` элементов порядка встречи. Если элементов меньше, на выходе пустой поток. `skip` тоже с состоянием, но короткозамыкающей её документация не считает: чтобы отбросить начало, поток должен это начало прочитать, а хвост может быть бесконечным.
+
+          Оба метода смотрят уже на тот поток, который получился к их месту в цепочке.
+
+          ```java
+          int sum = IntStream.of(1, 3, 2, 4)
+                  .filter(n -> n % 2 == 0)
+                  .limit(2)
+                  .sum();
+          ```
+
+          Сначала остаются чётные 2 и 4. `limit(2)` берёт оба. Сумма равна 6.
+
+          Если поменять шаги местами, смысл другой. `limit(2)` на `1, 3, 2, 4` оставляет 1 и 3. Оба нечётные, фильтр отбрасывает их, сумма равна 0.
+
+          `limit(0)` даёт пустой поток. Если элементов меньше, чем просит `limit`, наружу выходит всё, что есть.
+        exercises:
+          - id: stream-limit-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Фильтр оставляет 2 и 4. `limit(2)` забирает оба. Сумма равна 6.
+            code: |
+              int sum = IntStream.of(1, 3, 2, 4)
+                      .filter(n -> n % 2 == 0)
+                      .limit(2)
+                      .sum();
+              System.out.println(sum);
+            answers:
+              - "6"
+          - id: stream-limit-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `skip` отбрасывает элементы с начала потока.
+            explanation: |
+              `rangeClosed(1, 5)` — это 1, 2, 3, 4, 5. `skip(3)` отбрасывает 1, 2 и 3. Сумма оставшихся 4 и 5 равна 9.
+            code: |
+              int sum = IntStream.rangeClosed(1, 5).skip(3).sum();
+              System.out.println(sum);
+            answers:
+              - "9"
+          - id: stream-limit-3
+            type: CHOICE
+            prompt: Какая промежуточная операция короткозамыкающая?
+            explanation: |
+              `limit(n)` может превратить бесконечный поток в конечный. `sorted` ждёт элементы, чтобы построить порядок. `skip` отбрасывает начало, но хвост сам по себе не обрезает.
+            choices:
+              - id: a
+                text: limit
+              - id: b
+                text: sorted
+              - id: c
+                text: map
+              - id: d
+                text: skip
+            correctId: a
+          - id: stream-limit-4
+            type: CODE
+            prompt: |
+              Метод `sumFirst` возвращает сумму первых `n` элементов массива в их исходном порядке. Если чисел меньше, чем `n`, складываются все. Для `{1, 2, 3, 4}` и `n = 2` результат `3`. Для `n = 0` результат `0`. `n` в проверках не бывает отрицательным.
+            explanation: |
+              `limit(n)` берёт не больше `n` первых элементов порядка встречи. `sum()` складывает то, что осталось. У массива порядок встречи совпадает с порядком индексов.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumFirst(int[] values, int n) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumFirst(new int[]{1, 2, 3, 4}, 2), 3, "первые два");
+                      jt.Check.eq(Solution.sumFirst(new int[]{1, 2}, 10), 3, "короче лимита");
+                      jt.Check.eq(Solution.sumFirst(new int[]{}, 3), 0, "пустой");
+                      jt.Check.eq(Solution.sumFirst(new int[]{5, 6}, 0), 0, "ноль элементов");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-while
+        title: takeWhile и dropWhile
+        theory: |
+          `takeWhile` и `dropWhile` появились в Java 9. Оба промежуточные. На упорядоченном потоке они смотрят непрерывное начало, а не все подходящие элементы.
+
+          Для упорядоченного потока `takeWhile` отдаёт самый длинный префикс, каждый элемент которого проходит проверку. На первом неподходящем запрос к источнику прекращается. Хвост после него в поток не входит, даже если там снова есть подходящие элементы.
+
+          ```java
+          int sum = IntStream.of(1, 2, 5, 1).takeWhile(n -> n < 4).sum();
+          ```
+
+          Префикс — 1 и 2. Число 5 проверку не проходит, поэтому следующий 1 уже не читается как часть результата. Сумма равна 3. `filter(n -> n < 4)` на тех же числах дал бы 1, 2 и 1, сумма была бы 4.
+
+          `dropWhile` на упорядоченном потоке отбрасывает такой префикс и отдаёт хвост целиком, уже без проверки.
+
+          ```java
+          int sum = IntStream.of(1, 2, 5, 1).dropWhile(n -> n < 4).sum();
+          ```
+
+          Отбрасываются 1 и 2. Остаются 5 и 1. Сумма равна 6.
+
+          У потока без порядка встречи контракт слабее. `takeWhile` может вернуть некоторое подмножество подходящих элементов, а не непрерывное начало. Источники этого курса — `Stream.of`, массивы и `List` — упорядочены, поэтому работает правило префикса.
+
+          `takeWhile` короткозамыкающая: на бесконечном упорядоченном потоке она остановится, если проверка когда-нибудь вернёт `false`.
+        exercises:
+          - id: stream-while-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              На упорядоченном потоке `takeWhile` берёт префикс. 1 и 2 меньше 4, 5 уже нет. Хвостовая 1 в сумму не входит. Результат равен 3.
+            code: |
+              int sum = IntStream.of(1, 2, 5, 1).takeWhile(n -> n < 4).sum();
+              System.out.println(sum);
+            answers:
+              - "3"
+          - id: stream-while-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `dropWhile` снимает тот же префикс 1, 2. В сумме остаются 5 и 1. Результат равен 6.
+            code: |
+              int sum = IntStream.of(1, 2, 5, 1).dropWhile(n -> n < 4).sum();
+              System.out.println(sum);
+            answers:
+              - "6"
+          - id: stream-while-3
+            type: CHOICE
+            prompt: Чем `takeWhile(n -> n < 4)` отличается от `filter(n -> n < 4)` на упорядоченном потоке `1, 2, 5, 1`?
+            explanation: |
+              `takeWhile` останавливается на первом числе, которое не меньше 4. Единица после пятёрки в результат не входит. `filter` проверил бы каждое число и оставил бы обе единицы.
+            choices:
+              - id: a
+                text: takeWhile берёт только непрерывное начало и останавливается на пятёрке
+              - id: b
+                text: takeWhile и filter оставляют одни и те же числа
+              - id: c
+                text: takeWhile сортирует числа перед отбором
+              - id: d
+                text: filter останавливается на первом неподходящем элементе
+            correctId: a
+          - id: stream-while-4
+            type: CODE
+            prompt: |
+              Метод `sumWhilePositive` суммирует непрерывное начало массива, пока числа строго больше нуля. Ноль и отрицательное число останавливают отбор. Хвост после остановки не входит в сумму, даже если там снова есть положительные. Для `{1, 2, -1, 4}` результат `3`. Для `{1, 0, 2}` результат `1`. Пустой массив и массив с неположительным началом дают `0`.
+            explanation: |
+              У массива есть порядок встречи, поэтому `takeWhile(n -> n > 0)` берёт именно префикс. `filter` здесь не подходит: он захватил бы положительные числа после разрыва.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumWhilePositive(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumWhilePositive(new int[]{1, 2, -1, 4}), 3, "разрыв");
+                      jt.Check.eq(Solution.sumWhilePositive(new int[]{1, 0, 2}), 1, "ноль");
+                      jt.Check.eq(Solution.sumWhilePositive(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.sumWhilePositive(new int[]{-1, 5}), 0, "начало");
+                      jt.Check.eq(Solution.sumWhilePositive(new int[]{5}), 5, "одно число");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: stream-terminal
+    title: Терминальные операции
+    summary: Терминальная операция запускает обход. Свёртка сводит элементы к одному результату, collect собирает их в контейнер.
+    lessons:
+      - id: stream-finish
+        title: count, sum, min и max
+        theory: |
+          `count`, `sum`, `min`, `max` и `average` — готовые свёртки. Они терминальные.
+
+          `count()` возвращает `long` и у `Stream`, и у `IntStream`.
+
+          `sum()` есть у примитивных потоков. Для `IntStream` результат имеет тип `int`. Пустой поток даёт 0: это нейтральное значение сложения.
+
+          `min()` и `max()` возвращают не само число, а `OptionalInt`. У пустого потока минимума нет, и контейнер пуст. Число достают через `orElse`.
+
+          ```java
+          int least = IntStream.of(4, 1, 9).min().orElse(0);
+          ```
+
+          Минимум равен 1. У пустого потока `orElse(0)` подставляет 0. Отрицательный минимум при этом сохраняется: запасное значение нужно только пустому контейнеру.
+
+          `average()` возвращает `OptionalDouble`. Для чисел 1 и 2 среднее равно `1.5`. У пустого потока `orElse(0)` печатается как `0.0`, потому что результат дробный.
+
+          Сводку за один проход даёт `summaryStatistics()`. У `IntStream.of(1, 2, 3, 4)` количество 4, сумма 10, минимум 1, максимум 4, среднее 2.5. Это один объект `IntSummaryStatistics`, а не пять отдельных проходов.
+        exercises:
+          - id: stream-finish-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Числа больше 2 — это 3 и 4. `count()` равен 2. На печати `long` выглядит как `2`.
+            code: |
+              long count = IntStream.of(1, 2, 3, 4)
+                      .filter(n -> n > 2)
+                      .count();
+              System.out.println(count);
+            answers:
+              - "2"
+          - id: stream-finish-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Максимум чисел `-4` и `-1` равен `-1`. Поток не пуст, поэтому `orElse(0)` запасной ноль не подставляет.
+            code: |
+              int value = IntStream.of(-4, -1).max().orElse(0);
+              System.out.println(value);
+            answers:
+              - "-1"
+          - id: stream-finish-3
+            type: FILL
+            prompt: Достаньте минимум потока. Если чисел нет, метод должен вернуть 0.
+            explanation: |
+              `min()` возвращает `OptionalInt`. `orElse(0)` подставляет ноль только для пустого контейнера. Для потока `4, 1, 9` результат равен 1.
+            template: "IntStream.of(4, 1, 9).min().___(0)"
+            blanks:
+              - ["orElse"]
+          - id: stream-finish-4
+            type: CODE
+            prompt: |
+              Метод `maxOrZero` возвращает наибольшее число массива. У пустого массива наибольшего нет: верните `0`. Для `{-4, -1}` результат `-1`. Ноль подставляется только когда чисел нет.
+            explanation: |
+              `Arrays.stream(values).max()` ищет максимум и возвращает `OptionalInt`. `orElse(0)` срабатывает на пустом потоке. Отрицательный максимум остаётся отрицательным.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int maxOrZero(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.maxOrZero(new int[]{1, 9, 3}), 9, "{1, 9, 3}");
+                      jt.Check.eq(Solution.maxOrZero(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.maxOrZero(new int[]{-4, -1}), -1, "отрицательные");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-match
+        title: anyMatch, allMatch, noneMatch
+        theory: |
+          `anyMatch`, `allMatch` и `noneMatch` — терминальные короткозамыкающие операции. Они возвращают `boolean` и имеют право остановиться, как только ответ уже известен.
+
+          `anyMatch` равен `true`, если проверку проходит хотя бы один элемент. На пустом потоке результат `false`: подходящего элемента нет.
+
+          `allMatch` равен `true`, если проверку проходят все элементы. На пустом потоке результат тоже `true`, и проверка не вызывается. В документации это пустая истина: нет элемента, который её нарушает. Даже `allMatch(n -> false)` на пустом `IntStream` равен `true`.
+
+          `noneMatch` равен `true`, если проверку не проходит ни один элемент. Пустой поток тоже даёт `true`.
+
+          Короткое замыкание видно на обычном потоке. `allMatch(n -> n < 2)` для чисел 1, 2, 3 получает `false` уже на двойке и не обязано смотреть тройку.
+
+          Эти операции не возвращают сам элемент. Чтобы получить первое совпадение, нужен `findFirst`.
+        exercises:
+          - id: stream-match-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Все числа 1, 2 и 3 не больше 3. `anyMatch` ищет хотя бы одно число строго больше 3. Такого нет, результат `false`.
+            code: |
+              boolean found = IntStream.of(1, 2, 3).anyMatch(n -> n > 3);
+              System.out.println(found);
+            answers:
+              - "false"
+          - id: stream-match-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Поток пустой.
+            explanation: |
+              `allMatch` на пустом потоке возвращает `true` и не вызывает проверку. Так написано в документации метода. Содержимое лямбды на пустом потоке роли не играет.
+            code: |
+              boolean ok = IntStream.empty().allMatch(n -> false);
+              System.out.println(ok);
+            answers:
+              - "true"
+          - id: stream-match-3
+            type: CHOICE
+            prompt: Какой результат у `noneMatch` на пустом потоке?
+            explanation: |
+              Пустому потоку нечего сопоставить с проверкой. `noneMatch` возвращает `true`, `anyMatch` возвращает `false`, `allMatch` возвращает `true`.
+            choices:
+              - id: a
+                text: "true"
+              - id: b
+                text: "false"
+              - id: c
+                text: Исключение, потому что элементов нет
+              - id: d
+                text: "null"
+            correctId: a
+          - id: stream-match-4
+            type: CODE
+            prompt: |
+              Метод `allPositive` возвращает `true`, если каждое число массива строго больше нуля. Ноль условию не удовлетворяет. Пустой массив даёт `true`: в пустом потоке нет элемента, который нарушает условие.
+            explanation: |
+              `allMatch(n -> n > 0)` проверяет весь поток и может остановиться на первом неподходящем числе. Для пустого массива контракт `allMatch` даёт `true`.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static boolean allPositive(int[] values) {
+                      return false;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.allPositive(new int[]{1, 2}), true, "оба");
+                      jt.Check.eq(Solution.allPositive(new int[]{1, 0}), false, "ноль");
+                      jt.Check.eq(Solution.allPositive(new int[]{-1}), false, "минус");
+                      jt.Check.eq(Solution.allPositive(new int[]{}), true, "пустой");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-find
+        title: findFirst и findAny
+        theory: |
+          `findFirst` возвращает первый элемент в порядке встречи. Если у потока порядка нет, метод вернёт какой-нибудь элемент. Результат упакован в `Optional`, а у `IntStream` — в `OptionalInt`. Пустой поток даёт пустой контейнер.
+
+          ```java
+          String word = Stream.of("а", "бб", "ввв")
+                  .filter(s -> s.length() > 1)
+                  .findFirst()
+                  .orElse("");
+          ```
+
+          После фильтра остаются `бб` и `ввв`. Первый в порядке встречи — `бб`. Если не подошло ничего, `orElse("")` подставляет пустую строку.
+
+          `findFirst` короткозамыкающий. Элементы после первого совпадения читать не нужно.
+
+          `findAny` тоже возвращает какой-то подходящий элемент, но документация прямо называет его недетерминированным. В параллельном режиме это может быть любой элемент, прошедший предыдущие шаги, не обязательно первый. Берут `findAny`, когда годится любое совпадение и важен ранний выход. Когда нужен именно первый в порядке встречи, берут `findFirst`.
+
+          При смене последовательного режима на параллельный итог обязан сохраниться у всех операций, кроме явно недетерминированных. `findAny` в этом списке есть. `sum` нет: сумма тех же чисел остаётся той же.
+        exercises:
+          - id: stream-find-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Фильтр оставляет строки длиннее одного символа. `findFirst` берёт первую из них в порядке источника. Это `бб`.
+            code: |
+              String word = Stream.of("а", "бб", "ввв")
+                      .filter(s -> s.length() > 1)
+                      .findFirst()
+                      .orElse("");
+              System.out.println(word);
+            answers:
+              - "бб"
+          - id: stream-find-2
+            type: CHOICE
+            prompt: Когда вызывают `findAny`, а не `findFirst`?
+            explanation: |
+              `findAny` имеет право вернуть любой подходящий элемент. Документация называет операцию недетерминированной. `findFirst` привязан к порядку встречи.
+            choices:
+              - id: a
+                text: Когда годится любой подходящий элемент
+              - id: b
+                text: Когда нужен строго первый элемент упорядоченного потока
+              - id: c
+                text: Когда поток обязан быть пустым
+              - id: d
+                text: Когда ответ нужно собрать в список
+            correctId: a
+          - id: stream-find-3
+            type: CODE
+            prompt: |
+              Метод `firstLonger` возвращает первое слово, длина которого строго больше `n`. Слова идут в порядке массива. Если такого слова нет, верните пустую строку. Для `{"а", "бб", "ввв"}` и `n = 1` результат `бб`. Для `n = 5` результат пустая строка.
+            explanation: |
+              `filter` оставляет длинные слова. `findFirst` берёт первое в порядке встречи и останавливает проход. `orElse("")` закрывает пустой `Optional`.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static String firstLonger(String[] words, int n) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.firstLonger(new String[]{"а", "бб", "ввв"}, 1), "бб", "длиннее 1");
+                      jt.Check.eq(Solution.firstLonger(new String[]{"а", "бб"}, 0), "а", "первое");
+                      jt.Check.eq(Solution.firstLonger(new String[]{"а", "бб"}, 5), "", "нет");
+                      jt.Check.eq(Solution.firstLonger(new String[]{}, 1), "", "пустой");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-reduce
+        title: reduce
+        theory: |
+          Свёртка (`reduction`) сводит последовательность к одному итогу повторным применением одной и той же операции. `sum` и `max` — частные случаи. Общий метод называется `reduce`.
+
+          Форма с нейтральным значением:
+
+          ```java
+          int sum = IntStream.of(1, 2, 3).reduce(0, Integer::sum);
+          ```
+
+          `0` — нейтральный элемент сложения и одновременно ответ для пустого потока. Функция `(a, b) -> Integer.sum(a, b)` собирает промежуточный итог и следующий элемент. Результат равен 6.
+
+          Форма без нейтрального элемента возвращает `OptionalInt`. Пустой поток даёт пустой контейнер, потому что итог взять не из чего.
+
+          ```java
+          int max = IntStream.of(3, 1, 2).reduce(Integer::max).orElse(0);
+          ```
+
+          Максимум равен 3.
+
+          Чтобы свёртку можно было считать частями и склеивать, операция должна быть ассоциативной и без состояния. Ассоциативность значит `(a □ b) □ c` равно `a □ (b □ c)`. Сложение ассоциативно. Вычитание нет: `(1 - 2) - 3` равно `-4`, а `1 - (2 - 3)` равно `2`. Вычитание в `reduce` даёт ответ, который зависит от разбиения на части. В параллельном режиме так делать нельзя.
+
+          Нейтральный элемент обязан быть нейтральным именно для этой операции. Для суммы это `0`, для произведения `1`, для склейки строк пустая строка. Нейтральный элемент произведения — `1`, поэтому пустой поток даёт `1`, а не `0`. Ноль внутри массива обнуляет произведение.
+
+          Есть ещё форма из трёх функций: нейтральный элемент, накопление элемента и склейка двух промежуточных итогов. Документация советует обычный случай писать как `map`, а затем `reduce` или `sum`: так чтение проще. Трёхаргументная форма нужна, когда преобразование выгодно слить с накоплением.
+
+          Свёртка не меняет источник. Цикл с изменяемой суммой делает то же для одного потока, но параллелить его приходится вручную. Правильно собранный `reduce` библиотека умеет делить на части сама.
+        exercises:
+          - id: stream-reduce-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Нейтральный элемент сложения равен 0. `Integer::sum` складывает 1, 2 и 3. Результат равен 6. Пустой поток вернул бы 0.
+            code: |
+              int sum = IntStream.of(1, 2, 3).reduce(0, Integer::sum);
+              System.out.println(sum);
+            answers:
+              - "6"
+          - id: stream-reduce-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Форма без нейтрального элемента возвращает `OptionalInt`. Максимум чисел 3, 1 и 2 равен 3. Поток не пуст, `orElse(0)` запасное значение не подставляет.
+            code: |
+              int max = IntStream.of(3, 1, 2).reduce(Integer::max).orElse(0);
+              System.out.println(max);
+            answers:
+              - "3"
+          - id: stream-reduce-3
+            type: CHOICE
+            prompt: Какую операцию документация разрешает класть в параллельный `reduce`?
+            explanation: |
+              Части параллельной свёртки склеиваются в неизвестном порядке группировки. Сложение от этого не меняется. Вычитание ассоциативным не является, итог зависит от расстановки скобок.
+            choices:
+              - id: a
+                text: Сложение, оно ассоциативно
+              - id: b
+                text: Вычитание, потому что у него есть нейтральный ноль
+              - id: c
+                text: Любую запись вида (a, b) -> a - b
+              - id: d
+                text: Только операцию, которая печатает элемент
+            correctId: a
+          - id: stream-reduce-4
+            type: CODE
+            prompt: |
+              Метод `product` возвращает произведение чисел массива. Нейтральное значение умножения равно `1`, поэтому пустой массив даёт `1`. Ноль внутри массива даёт `0`. Для `{2, 3, 4}` результат `24`.
+            explanation: |
+              `reduce(1, (a, b) -> a * b)` начинает с единицы и умножает на каждый элемент. Единица нейтральна для умножения: пустой поток возвращает её саму.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int product(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.product(new int[]{2, 3, 4}), 24, "три числа");
+                      jt.Check.eq(Solution.product(new int[]{}), 1, "пустой");
+                      jt.Check.eq(Solution.product(new int[]{5}), 5, "одно");
+                      jt.Check.eq(Solution.product(new int[]{2, 0, 4}), 0, "ноль");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-collect
+        title: collect
+        theory: |
+          Изменяемая свёртка складывает элементы в готовый контейнер: список или `StringBuilder`. Метод называется `collect`.
+
+          Обычный `reduce` для склейки строк работает, но каждый шаг копирует уже собранный текст. На длинном потоке это дорого. `collect` дописывает куски в изменяемый контейнер, а для параллельного режима умеет склеивать контейнеры между собой.
+
+          Три части такой операции — как создать контейнер, как добавить элемент и как объединить два контейнера. Их упаковывает объект `Collector`. Готовые сборщики лежат в классе `Collectors`.
+
+          ```java
+          String text = Stream.of("а", "б", "в").collect(Collectors.joining(", "));
+          ```
+
+          `joining(", ")` вставляет разделитель между элементами и не ставит его после последнего. Получается `а, б, в`. Без аргумента `joining()` просто склеивает текст. Третий вариант принимает ещё префикс и суффикс: `joining(", ", "[", "]")` на словах `а` и `б` даёт `[а, б]`. Пустой поток даёт пустую строку, а с префиксом и суффиксом — только их.
+
+          Список в порядке встречи собирают двумя способами.
+
+          `stream.toList()` с Java 16 возвращает неизменяемый список. Добавить в него элемент нельзя.
+
+          `collect(Collectors.toList())` тоже собирает список в порядке встречи, но документация не обещает ни конкретный класс, ни возможность менять список. Если нужен свой контейнер, берут `Collectors.toCollection`.
+
+          Побочный эффект здесь не нужен. Цикл, который из `forEach` вызывает `list.add`, документация приводит как пример, который лучше заменить на `toList()`. В параллельном режиме `ArrayList` от таких добавлений ещё и небезопасен.
+
+          Массив строк открывают через `Arrays.stream(words)` или `Stream.of(words)`. Для `String[]` оба дают поток строк.
+        exercises:
+          - id: stream-collect-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `joining(", ")` ставит между элементами запятую и пробел. После последнего элемента разделителя нет. Порядок встречи сохраняется: `а, б, в`.
+            code: |
+              String text = Stream.of("а", "б", "в").collect(Collectors.joining(", "));
+              System.out.println(text);
+            answers:
+              - "а, б, в"
+          - id: stream-collect-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              У `joining` три аргумента: разделитель, префикс и суффикс. Префикс стоит в начале, суффикс в конце, запятая с пробелом — между элементами.
+            code: |
+              String text = Stream.of("а", "б").collect(Collectors.joining(", ", "[", "]"));
+              System.out.println(text);
+            answers:
+              - "[а, б]"
+          - id: stream-collect-3
+            type: CHOICE
+            prompt: Что документация обещает про список, который вернул `Stream.toList()`?
+            explanation: |
+              `toList()` возвращает неизменяемый список в порядке встречи. `Collectors.toList()` такой гарантии изменяемости не даёт: тип контейнера там не зафиксирован.
+            choices:
+              - id: a
+                text: Список неизменяемый
+              - id: b
+                text: Это всегда ArrayList, в него можно добавлять
+              - id: c
+                text: Список отсортирован и без повторов
+              - id: d
+                text: Список можно читать только один раз
+            correctId: a
+          - id: stream-collect-4
+            type: CODE
+            prompt: |
+              Метод `joinWords` склеивает слова массива через один пробел. Для `{"раз", "два"}` результат `раз два`. Один элемент возвращается как есть. Пустой массив даёт пустую строку.
+            explanation: |
+              `Arrays.stream(words)` открывает массив строк. `Collectors.joining(" ")` ставит один пробел между словами и использует накопитель, а не квадратичную склейку через `reduce`.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+              import java.util.stream.Collectors;
+
+              public class Solution {
+                  public static String joinWords(String[] words) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.joinWords(new String[]{"раз", "два"}), "раз два", "два слова");
+                      jt.Check.eq(Solution.joinWords(new String[]{"один"}), "один", "одно слово");
+                      jt.Check.eq(Solution.joinWords(new String[]{}), "", "пусто");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-group
+        title: groupingBy и partitioningBy
+        theory: |
+          `Collectors.groupingBy` раскладывает элементы по ключу. Получается таблица `Map`: ключ связан со списком элементов.
+
+          ```java
+          Map<Integer, List<String>> groups = Stream.of("аа", "б", "вв")
+                  .collect(Collectors.groupingBy(String::length));
+          int pair = groups.get(2).size();
+          ```
+
+          Ключ — длина строки. У длины 2 список из `аа` и `вв`, его размер равен 2. У длины 1 список из одного слова `б`. Если ключа в таблице нет, `get` возвращает `null`.
+
+          Внутри одной группы порядок элементов для обычного последовательного потока — это порядок встречи. Порядок самих ключей обычная таблица не обещает, поэтому печатать весь `Map` целиком и ждать фиксированную строку не стоит. Надёжно читать известный ключ.
+
+          `partitioningBy` — частный случай с проверкой. Ключи всегда ровно два: `true` и `false`. Оба ключа есть даже на пустом потоке, и тогда оба списка пустые.
+
+          ```java
+          int evens = IntStream.of(1, 2, 3, 4)
+                  .boxed()
+                  .collect(Collectors.partitioningBy(n -> n % 2 == 0))
+                  .get(true)
+                  .size();
+          ```
+
+          `boxed()` нужен, потому что `partitioningBy` собирает объектный поток. Чётных чисел два, размер списка равен 2.
+
+          В группировку можно передать второй сборщик. `groupingBy(String::length, Collectors.counting())` сразу кладёт в таблицу количество, а не список. Для курса достаточно формы со списком: по ней видно, какие элементы попали в группу.
+
+          Параллельная группировка склеивает таблицы. Для тяжёлого слияния документация прямо говорит, что параллельный режим может оказаться медленнее последовательного.
+        exercises:
+          - id: stream-group-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Ключ группы — длина строки. Длину 2 имеют `аа` и `вв`. Размер этого списка равен 2.
+            code: |
+              Map<Integer, List<String>> groups = Stream.of("аа", "б", "вв")
+                      .collect(Collectors.groupingBy(String::length));
+              System.out.println(groups.get(2).size());
+            answers:
+              - "2"
+          - id: stream-group-2
+            type: CHOICE
+            prompt: Что документация гарантирует про таблицу `partitioningBy`?
+            explanation: |
+              Ключи `true` и `false` есть всегда, даже если один из списков пуст. У `groupingBy` отсутствующий ключ даёт `null`.
+            choices:
+              - id: a
+                text: В таблице всегда есть ключи true и false
+              - id: b
+                text: Пустая группа в таблицу не попадает
+              - id: c
+                text: Ключи отсортированы по алфавиту
+              - id: d
+                text: В каждой группе остаётся один элемент
+            correctId: a
+          - id: stream-group-3
+            type: CODE
+            prompt: |
+              Метод `evenOdd` возвращает строку из двух счётчиков через двоеточие: сколько чётных и сколько нечётных. Ноль чётный. Для `{1, 2, 3, 4}` результат `2:2`. Для `{-2, 0, 1}` результат `2:1`. Пустой массив даёт `0:0`.
+            explanation: |
+              `boxed()` переводит `IntStream` в объектный поток. `partitioningBy(n -> n % 2 == 0)` кладёт чётные под ключ `true`, остальные под `false`. Оба списка есть и у пустого потока.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+              import java.util.stream.Collectors;
+
+              public class Solution {
+                  public static String evenOdd(int[] values) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.evenOdd(new int[]{1, 2, 3, 4}), "2:2", "поровну");
+                      jt.Check.eq(Solution.evenOdd(new int[]{-2, 0, 1}), "2:1", "ноль");
+                      jt.Check.eq(Solution.evenOdd(new int[]{}), "0:0", "пустой");
+                      jt.Check.eq(Solution.evenOdd(new int[]{1, 3, 5}), "0:3", "только нечётные");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: stream-rules
+    title: Правила конвейера
+    summary: "Спецификация требует один проход, невмешательство в источник, честные поведенческие параметры и явный параллельный режим."
+    lessons:
+      - id: stream-once
+        title: Один проход и невмешательство
+        theory: |
+          Элементы потока посещаются один раз. После `sum`, `count` или `collect` та же переменная потока исчерпана. Два разных итога по одним данным — это два потока из одного источника.
+
+          ```java
+          int[] values = {1, 2, 3};
+          int sum = Arrays.stream(values).sum();
+          long count = Arrays.stream(values).count();
+          ```
+
+          Массив при этом не меняется. Два вызова `Arrays.stream` открывают два новых потока.
+
+          Невмешательство относится к источнику на время прохода. Проход начинается в терминальной операции и заканчивается вместе с ней. До этого момента источник ещё можно изменить, и хорошо ведущий себя поток из коллекций JDK увидит правку.
+
+          ```java
+          List<String> words = new ArrayList<>(List.of("раз", "два"));
+          Stream<String> stream = words.stream();
+          words.add("три");
+          String text = stream.collect(Collectors.joining(" "));
+          ```
+
+          `ArrayList` здесь нужен, потому что список `List.of` не принимает новые элементы. Строка `words.add("три")` стоит до `collect`. В результат входят все три слова: `раз два три`.
+
+          Пока терминальная операция выполняется, источник менять нельзя. Исключение в документации — источники, которые сами рассчитаны на параллельную правку. Обычные `ArrayList` и массив к ним не относятся. Лямбда внутри `filter` или `map`, которая добавляет элемент в тот же список, вмешивается в источник. Спецификация предупреждает: так можно получить исключение, неверный ответ или другое несоответствующее поведение. Правило общее для последовательного и параллельного режима.
+
+          Побочный эффект в лямбде документация в целом не рекомендует. Если без него не обойтись, гарантий мало. Видимость эффекта другим потокам выполнения не обещана. Разные операции над одним элементом могут идти в разных потоках выполнения. Реализация имеет право выкинуть шаг, если сумеет доказать, что на итог он не влияет. Печать для отладки обычно безвредна. Накопление результата в наружный список через `forEach` лучше заменить на `collect` или `toList()`.
+        exercises:
+          - id: stream-once-1
+            type: CHOICE
+            prompt: Как посчитать по тем же числам и сумму, и количество?
+            explanation: |
+              Один поток потребляется первой терминальной операцией. Второй итог считают новым потоком из того же массива или другого источника.
+            choices:
+              - id: a
+                text: Вызвать вторую терминальную операцию у той же переменной потока
+              - id: b
+                text: Дважды открыть поток из массива
+              - id: c
+                text: Поток хранит копию, её можно читать всегда
+              - id: d
+                text: Поставить distinct перед второй терминальной операцией
+            correctId: b
+          - id: stream-once-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Элемент добавляют до терминальной операции.
+            explanation: |
+              Поток из коллекции JDK ещё не запущен. Добавление до `collect` входит в источник. Склейка даёт `раз два три`.
+            code: |
+              List<String> words = new ArrayList<>(List.of("раз", "два"));
+              Stream<String> stream = words.stream();
+              words.add("три");
+              System.out.println(stream.collect(Collectors.joining(" ")));
+            answers:
+              - "раз два три"
+          - id: stream-once-3
+            type: CHOICE
+            prompt: Лямбда внутри `map` добавляет элемент в тот же `ArrayList`, по которому идёт поток. Что об этом говорит спецификация?
+            explanation: |
+              Это вмешательство в источник на время прохода. Для обычного списка так делать нельзя ни в последовательном, ни в параллельном режиме. Итог может быть исключением или неверным ответом.
+            choices:
+              - id: a
+                text: Так нельзя, источник во время прохода не меняют
+              - id: b
+                text: Так можно, filter и map имеют право дописывать свой источник
+              - id: c
+                text: Так можно только в последовательном режиме
+              - id: d
+                text: Список сам создаст второй поток
+            correctId: a
+          - id: stream-once-4
+            type: CODE
+            prompt: |
+              Метод `sumAndCount` возвращает сумму и количество элементов одной строкой `сумма:количество`. Для `{1, 2, 3}` результат `6:3`. Пустой массив даёт `0:0`. Оба числа считайте отдельными потоками из одного массива.
+            explanation: |
+              `sum()` и `count()` — две терминальные операции. Каждая открывается своим `Arrays.stream(values)`. Один поток после первой операции уже потреблён.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static String sumAndCount(int[] values) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumAndCount(new int[]{1, 2, 3}), "6:3", "три числа");
+                      jt.Check.eq(Solution.sumAndCount(new int[]{}), "0:0", "пустой");
+                      jt.Check.eq(Solution.sumAndCount(new int[]{-1, 4}), "3:2", "два числа");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-lazy
+        title: Ленивость и короткое замыкание
+        theory: |
+          Промежуточная операция не читает источник. Она возвращает поток, у которого этот шаг записан в конвейере. Чтение начинается в терминальной операции. Шаги без состояния, такие как `filter` и `map`, библиотека может слить в один проход и не строить промежуточные списки.
+
+          Операция с состоянием может удерживать данные. `sorted` не отдаёт элементы, пока не увидит весь доступный вход. Конвейер только из `filter` и `map` буфером почти не обрастает.
+
+          Короткозамыкающая операция имеет право не смотреть весь источник. Для промежуточной это значит, что из бесконечного входа может получиться конечный поток. Так устроен `limit`, а на упорядоченном потоке ещё и `takeWhile`. Для терминальной это значит, что она может закончиться за конечное время на бесконечном входе. Так устроены `findFirst`, `findAny`, `anyMatch`, `allMatch` и `noneMatch`.
+
+          Короткозамыкающая операция в конвейере необходима, чтобы бесконечный поток вообще завершился, но одной её мало. `sorted` перед `limit` всё равно хочет увидеть элементы, которые сортирует. Бесконечный источник в такой связке не заканчивается.
+
+          Отдельное правило есть у `count()`. Если реализация умеет узнать размер без обхода, она имеет право не выполнять промежуточные операции. Побочный эффект в `map` или `peek` перед таким `count()` может не случиться. `peek` в документации существует в первую очередь для отладки. Опираться на него как на часть результата не стоит. Фильтр размер меняет, поэтому перед `count()` он выполняется: без него число элементов неизвестно.
+
+          Бесконечный источник в курсе появляется в следующем модуле. Конечный конвейер тоже выигрывает от ленивости. `findFirst` после фильтра не читает хвост, если совпадение уже найдено.
+        exercises:
+          - id: stream-lazy-1
+            type: CHOICE
+            prompt: Что происходит в строке `IntStream.of(1, 2, 3).filter(n -> n > 1)` без терминальной операции?
+            explanation: |
+              `filter` промежуточный и ленивый. Строка строит конвейер и не читает числа. Обход начнётся, когда появится `sum()`, `count()` или другая терминальная операция.
+            choices:
+              - id: a
+                text: Конвейер построен, числа ещё не читаются
+              - id: b
+                text: Числа 2 и 3 уже отобраны и лежат в новом массиве
+              - id: c
+                text: Исходная последовательность of стала короче
+              - id: d
+                text: Вызов filter сам возвращает int
+            correctId: a
+          - id: stream-lazy-2
+            type: CHOICE
+            prompt: Что документация разрешает реализации `count()`?
+            explanation: |
+              Если размер известен без обхода, `count()` может не запускать промежуточные шаги. Побочный эффект в `peek` или `map` тогда не выполняется. На размер, который меняет `filter`, это разрешение не распространяется.
+            choices:
+              - id: a
+                text: Не выполнять промежуточные операции, если размер и так известен
+              - id: b
+                text: Всегда вызывать peek, иначе метод считается ошибочным
+              - id: c
+                text: Возвращать int, а не long
+              - id: d
+                text: Сортировать элементы перед подсчётом
+            correctId: a
+          - id: stream-lazy-3
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `skip(2)` отбрасывает 1 и 2. `limit(3)` берёт следующие три числа: 3, 4 и 5. Сумма равна 12. Оба шага стоят до терминальной `sum()`.
+            code: |
+              int sum = IntStream.rangeClosed(1, 10).skip(2).limit(3).sum();
+              System.out.println(sum);
+            answers:
+              - "12"
+
+      - id: stream-order
+        title: Порядок встречи
+        theory: |
+          Порядок встречи — это порядок, в котором источник отдаёт элементы. Он есть не у всякого потока. У массива, у `List` и у `Stream.of` он есть: элементы идут так, как записаны. У `HashSet` его нет. Одинаковый набор может пройти конвейер в разном порядке.
+
+          Если порядок есть, большинство операций обязано его уважать. `map(x -> x * 2)` на числах 1, 2, 3 даёт 2, 4, 6, а не другую перестановку. Если порядка нет, любая перестановка тех же значений считается верным результатом.
+
+          `sorted()` задаёт порядок потоку, у которого его не было. `unordered()` снимает обязанность порядок сохранять. На последовательном потоке от этого меняется не скорость, а определённость: повторный запуск упорядоченного конвейера на том же источнике даёт тот же итог.
+
+          В параллельном режиме отказ от порядка иногда дешевле. `distinct`, группировка и `limit` на упорядоченном потоке тратят силы на то, чтобы удержать встреченный порядок. Если задаче этот порядок не важен, перед тяжёлым шагом можно вызвать `unordered()`. Сумма от порядка не зависит, она и с ним параллелится нормально.
+
+          Терминальная `forEach` порядок встречи не обещает. Когда побочный эффект должен идти по порядку, вызывают `forEachOrdered`. Итог `map(...).toArray()` при этом всё равно совпадает с порядком встречи, даже в параллельном режиме. Не обещан порядок вызова самой лямбды, а не порядок готового массива.
+
+          Для последовательного потока отсутствие порядка влияет на повторяемость результата, а не на скорость одного прохода.
+        exercises:
+          - id: stream-order-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              У `Stream.of` есть порядок встречи. `map` сохраняет его: сначала длина `а`, затем длина `бб`. Склейка через пробел даёт `1 2`.
+            code: |
+              String text = Stream.of("а", "бб")
+                      .map(s -> String.valueOf(s.length()))
+                      .collect(Collectors.joining(" "));
+              System.out.println(text);
+            answers:
+              - "1 2"
+          - id: stream-order-2
+            type: CHOICE
+            prompt: У какого источника в документации есть порядок встречи?
+            explanation: |
+              Массив и `List` упорядочены. `Stream.of` сохраняет порядок аргументов. `HashSet` порядок встречи не задаёт.
+            choices:
+              - id: a
+                text: У массива и у List
+              - id: b
+                text: Только у HashSet
+              - id: c
+                text: Ни у одного источника
+              - id: d
+                text: Только у пустого потока
+            correctId: a
+          - id: stream-order-3
+            type: CHOICE
+            prompt: Какой терминальный метод берут, если побочный эффект должен идти в порядке встречи?
+            explanation: |
+              `forEach` порядок не обещает. `forEachOrdered` обрабатывает элементы в порядке встречи. Готовый результат `toList()` и так собирается в этом порядке.
+            choices:
+              - id: a
+                text: forEachOrdered
+              - id: b
+                text: forEach
+              - id: c
+                text: findAny
+              - id: d
+                text: unordered
+            correctId: a
+
+      - id: stream-parallel
+        title: Параллельный режим
+        theory: |
+          Обычный цикл `for` идёт последовательно. Поток умеет выполнить тот же конвейер параллельно: библиотека делит элементы на части, считает части отдельно и склеивает итог.
+
+          Потоки JDK по умолчанию последовательные. Параллельный режим включают явно. У коллекции есть `parallelStream()`. Уже открытый поток переключают методом `parallel()`. Обратно переключают `sequential()`. Режим всего конвейера определяет последний из этих вызовов, а не место, где он стоит в цепочке.
+
+          ```java
+          boolean parallel = IntStream.range(1, 4).parallel().sequential().isParallel();
+          ```
+
+          Последний вызов — `sequential()`. `isParallel()` равен `false`.
+
+          Кроме явно недетерминированных операций, таких как `findAny` и `forEach`, параллельный и последовательный запуск должны давать один и тот же итог. `sum` на `parallel()` остаётся суммой тех же чисел.
+
+          Чтобы это обещание держалось, лямбды должны быть без вмешательства в источник и в большинстве случаев без своего изменяемого состояния. Лямбда, которая зависит от общей изменяемой переменной, в параллельном режиме может дать разный ответ от запуска к запуску.
+
+          Параллельный режим — это режим исполнения, а не ускорение само по себе. Он окупается на большом объёме, когда работа на элемент заметна, а склейка частей дешёвая. Документация отдельно предупреждает, что параллельная группировка в таблицу бывает дороже последовательной: слияние таблиц тяжёлое. Маленький массив в этом курсе от `parallel()` быстрее не становится. В решениях заданий параллельный режим не нужен.
+        exercises:
+          - id: stream-parallel-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Последний переключатель режима — `sequential()`. Он относится ко всему конвейеру. `isParallel()` равен `false`.
+            code: |
+              boolean parallel = IntStream.range(1, 4).parallel().sequential().isParallel();
+              System.out.println(parallel);
+            answers:
+              - "false"
+          - id: stream-parallel-2
+            type: CHOICE
+            prompt: Какая операция имеет право дать другой элемент при том же параллельном конвейере?
+            explanation: |
+              Спецификация сохраняет итог при смене режима для всех операций, кроме явно недетерминированных. `findAny` к ним относится. `sum` нет.
+            choices:
+              - id: a
+                text: findAny
+              - id: b
+                text: sum
+              - id: c
+                text: reduce с нейтральным нулём и сложением
+              - id: d
+                text: count на конечном массиве
+            correctId: a
+          - id: stream-parallel-3
+            type: CHOICE
+            prompt: Какое требование спецификация предъявляет к лямбде в параллельном конвейере?
+            explanation: |
+              Поведенческий параметр не должен зависеть от состояния, которое меняется во время прохода. Иначе один и тот же элемент может получить разный результат из-за порядка частей.
+            choices:
+              - id: a
+                text: Лямбда не должна зависеть от меняющегося во время прохода состояния
+              - id: b
+                text: Лямбда обязана дописывать элемент во внешний ArrayList
+              - id: c
+                text: Лямбда обязана вызывать parallel ещё раз
+              - id: d
+                text: Лямбда должна печатать элемент, иначе итог неверный
+            correctId: a
+
+  - id: stream-practice
+    title: Практика
+    summary: Бесконечные фабрики, склейка потоков и задачи, где конвейер собирается целиком.
+    lessons:
+      - id: stream-generate
+        title: iterate, generate и concat
+        theory: |
+          `Stream.iterate` и `Stream.generate` строят поток из функций. Оба по основной форме бесконечные. Конечным конвейер делает короткозамыкающая операция, чаще всего `limit` или `findFirst`.
+
+          `iterate(1, x -> x * 2)` даёт 1, 2, 4, 8 и так далее без конца. `limit(4)` оставляет четыре первых значения.
+
+          Вторая форма `iterate` несёт ещё и условие остановки. Она есть с Java 9.
+
+          ```java
+          Stream.iterate(1, n -> n < 10, n -> n * 2)
+          ```
+
+          В поток входят 1, 2, 4 и 8. Следующее значение 16 условию `n < 10` уже не удовлетворяет, и генерация останавливается. Это конечный поток без отдельного `limit`.
+
+          `generate` на каждом шаге вызывает функцию без аргумента. `Stream.generate(() -> "x").limit(3)` даёт три строки `x`. Сама функция условие конца не хранит. Предел ставят снаружи.
+
+          `concat` склеивает два потока в порядке «сначала первый, потом второй». Если хотя бы один параллельный, результат параллельный. Если оба упорядочены, результат упорядочен.
+
+          ```java
+          Stream.concat(Arrays.stream(left), Arrays.stream(right))
+          ```
+
+          Склеивать десятки потоков циклом из `concat` не стоит. Документация предупреждает, что глубокая цепочка `concat` может закончиться `StackOverflowError` при доступе к элементу. Несколько массивов раскрывают иначе: поток массивов и `flatMap`.
+
+          `Stream.builder()` собирает поток из отдельных `add`, когда элементы появляются по одному в обычном коде. После `build()` билдер использован, добавлять в него уже нельзя.
+        exercises:
+          - id: stream-generate-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Условие `n < 10` проверяется до входа элемента в поток. В поток попадают 1, 2, 4 и 8. Шестнадцать уже не проходит. Склейка через пробел даёт `1 2 4 8`.
+            code: |
+              String text = Stream.iterate(1, n -> n < 10, n -> n * 2)
+                      .map(String::valueOf)
+                      .collect(Collectors.joining(" "));
+              System.out.println(text);
+            answers:
+              - "1 2 4 8"
+          - id: stream-generate-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `generate` бесконечный. `limit(3)` короткозамыкающий и оставляет три значения. `joining()` без разделителя склеивает их в `xxx`.
+            code: |
+              String text = Stream.generate(() -> "x").limit(3).collect(Collectors.joining());
+              System.out.println(text);
+            answers:
+              - "xxx"
+          - id: stream-generate-3
+            type: CODE
+            prompt: |
+              Метод `powers` возвращает первые `n` степеней двойки, начиная с `1`, через пробел. Для `n = 4` результат `1 2 4 8`. Для `n = 1` результат `1`. Для `n = 0` результат пустая строка. `n` в проверках не бывает отрицательным.
+            explanation: |
+              `Stream.iterate(1, x -> x * 2)` бесконечный. `limit(n)` оставляет начало. `map(String::valueOf)` переводит числа в текст, `joining(" ")` ставит пробел между ними.
+            fileName: Solution.java
+            starter: |
+              import java.util.stream.Collectors;
+              import java.util.stream.Stream;
+
+              public class Solution {
+                  public static String powers(int n) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.powers(4), "1 2 4 8", "четыре");
+                      jt.Check.eq(Solution.powers(1), "1", "одна");
+                      jt.Check.eq(Solution.powers(0), "", "ноль");
+                      jt.Check.ok();
+                  }
+              }
+          - id: stream-generate-4
+            type: CODE
+            prompt: |
+              Метод `concatWords` склеивает сначала все слова левого массива, потом все слова правого, через один пробел. Для `{"а"}` и `{"б", "в"}` результат `а б в`. Если оба массива пустые, результат пустая строка. Пустая сторона ничего не добавляет.
+            explanation: |
+              `Stream.concat` сначала отдаёт левый поток, затем правый. `Arrays.stream` открывает каждый массив строк. `Collectors.joining(" ")` собирает одну строку.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+              import java.util.stream.Collectors;
+              import java.util.stream.Stream;
+
+              public class Solution {
+                  public static String concatWords(String[] left, String[] right) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.concatWords(new String[]{"а"}, new String[]{"б", "в"}), "а б в", "оба");
+                      jt.Check.eq(Solution.concatWords(new String[]{}, new String[]{"б"}), "б", "левый пуст");
+                      jt.Check.eq(Solution.concatWords(new String[]{"а"}, new String[]{}), "а", "правый пуст");
+                      jt.Check.eq(Solution.concatWords(new String[]{}, new String[]{}), "", "оба пусты");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-tasks
+        title: Сборные задачи
+        theory: |
+          В задаче конвейер собирают из уже разобранных операций. Источник выбирают по типу данных. `int[]` открывает `Arrays.stream`. `String[]` открывает и `Arrays.stream`, и `Stream.of`.
+
+          Дальше идут промежуточные шаги. `filter` отбирает. `map` и `mapToInt` преобразуют. `distinct` убирает повторы и на упорядоченном потоке оставляет первое вхождение. `sorted` задаёт естественный порядок. `limit` и `takeWhile` режут поток: первый по числу элементов, второй по префиксу.
+
+          Терминальная операция одна. Числа сворачивают через `sum`, `count`, `max` или `reduce`. Строку собирают через `Collectors.joining`. Элемент-представитель получают через `findFirst` и достают из `Optional` методом `orElse`.
+
+          Два итога по одному массиву — два отдельных потока. Пока терминальная операция идёт, массив и внешние списки из лямбды не меняют.
+
+          Параллельный режим в этих задачах не нужен. Итог должен совпадать с последовательным конвейером, а данных мало.
+        exercises:
+          - id: stream-tasks-1
+            type: CODE
+            prompt: |
+              Метод `sumPositiveEven` возвращает сумму чисел массива, которые одновременно строго больше нуля и чётные. Ноль и отрицательные не входят. Для `{1, 2, 3, 4, -4, 0}` результат `6`. Пустой массив даёт `0`.
+            explanation: |
+              Одна проверка в `filter` соединяет `n > 0` и `n % 2 == 0`. `sum()` складывает то, что осталось. Источник от фильтра не меняется.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumPositiveEven(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumPositiveEven(new int[]{1, 2, 3, 4, -4, 0}), 6, "смесь");
+                      jt.Check.eq(Solution.sumPositiveEven(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.sumPositiveEven(new int[]{-2, 1, 0}), 0, "нет подходящих");
+                      jt.Check.eq(Solution.sumPositiveEven(new int[]{8}), 8, "одно");
+                      jt.Check.ok();
+                  }
+              }
+          - id: stream-tasks-2
+            type: CODE
+            prompt: |
+              Метод `joinUnique` оставляет первое вхождение каждого слова, сортирует оставшиеся в естественном порядке и склеивает их через запятую и пробел. Для `{"б", "а", "б"}` результат `а, б`. Пустой массив даёт пустую строку.
+            explanation: |
+              `distinct` на упорядоченном потоке оставляет первое вхождение. `sorted()` после него задаёт естественный порядок. `joining(", ")` ставит разделитель между словами.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+              import java.util.stream.Collectors;
+
+              public class Solution {
+                  public static String joinUnique(String[] words) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.joinUnique(new String[]{"б", "а", "б"}), "а, б", "повтор");
+                      jt.Check.eq(Solution.joinUnique(new String[]{"я", "а", "м", "а"}), "а, м, я", "три разных");
+                      jt.Check.eq(Solution.joinUnique(new String[]{"а"}), "а", "одно");
+                      jt.Check.eq(Solution.joinUnique(new String[]{}), "", "пусто");
+                      jt.Check.ok();
+                  }
+              }
+          - id: stream-tasks-3
+            type: CODE
+            prompt: |
+              Метод `firstAtLeast` возвращает первое слово, длина которого не меньше `min`. Слова идут в порядке массива. Если такого слова нет, верните пустую строку. Для `{"а", "бб", "ввв"}` и `min = 3` результат `ввв`. Для `min = 1` результат `а`.
+            explanation: |
+              `filter(w -> w.length() >= min)` отбирает подходящие слова. `findFirst` возвращает первое в порядке встречи и дальше источник не читает. `orElse("")` закрывает пустой результат.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static String firstAtLeast(String[] words, int min) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.firstAtLeast(new String[]{"а", "бб", "ввв"}, 3), "ввв", "длина 3");
+                      jt.Check.eq(Solution.firstAtLeast(new String[]{"а", "бб", "ввв"}, 1), "а", "первое");
+                      jt.Check.eq(Solution.firstAtLeast(new String[]{"а"}, 2), "", "нет");
+                      jt.Check.eq(Solution.firstAtLeast(new String[]{}, 0), "", "пустой");
+                      jt.Check.ok();
+                  }
+              }
+          - id: stream-tasks-4
+            type: CODE
+            prompt: |
+              Метод `sumAbove` возвращает сумму чисел массива, которые строго больше `bound`. Для `{10, 11, 12}` и `bound = 10` результат `23`. Если подходящих чисел нет, результат `0`. Равные границе в сумму не входят.
+            explanation: |
+              `filter(n -> n > bound)` отбрасывает границу и всё, что меньше неё. `sum()` на пустом хвосте равен 0, поэтому отдельная ветка для пустого массива не нужна.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumAbove(int[] values, int bound) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumAbove(new int[]{10, 11, 12}, 10), 23, "выше 10");
+                      jt.Check.eq(Solution.sumAbove(new int[]{10, 11}, 11), 0, "граница");
+                      jt.Check.eq(Solution.sumAbove(new int[]{}, 0), 0, "пустой");
+                      jt.Check.eq(Solution.sumAbove(new int[]{-1, 0, 2}, -1), 2, "отрицательная граница");
+                      jt.Check.ok();
+                  }
+              }
