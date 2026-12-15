@@ -23,14 +23,32 @@ class CourseApiTest {
 
     @Test
     void courseListsSixModulesAndHidesAnswers() throws Exception {
+        mvc.perform(get("/api/courses"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value("oop"))
+                .andExpect(jsonPath("$[1].id").value("streams"))
+                .andExpect(jsonPath("$[1].title").value("Потоки данных"))
+                .andExpect(jsonPath("$[1].exerciseCount").value(82));
+
+        mvc.perform(get("/api/courses/no-such")).andExpect(status().isNotFound());
+
         mvc.perform(get("/api/course"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("oop"))
                 .andExpect(jsonPath("$.title").value("С нуля до ООП"))
                 .andExpect(jsonPath("$.modules.length()").value(6))
                 .andExpect(jsonPath("$.modules[0].lessons[0].exerciseIds.length()").value(3));
 
+        mvc.perform(get("/api/courses/streams"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules.length()").value(5))
+                .andExpect(jsonPath("$.modules[0].lessons[0].id").value("stream-intro"));
+
         String lesson = mvc.perform(get("/api/lessons/oop-ctor"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.courseId").value("oop"))
+                .andExpect(jsonPath("$.nextLessonId").doesNotExist())
                 .andExpect(jsonPath("$.exercises[2].type").value("CODE"))
                 .andExpect(jsonPath("$.exercises[2].starter").isNotEmpty())
                 .andReturn()
@@ -40,6 +58,13 @@ class CourseApiTest {
         assertFalse(lesson.contains("jt.Check"));
         assertFalse(lesson.contains("correctId"));
         assertFalse(lesson.contains("width * height"));
+
+        mvc.perform(get("/api/lessons/stream-intro"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.courseId").value("streams"))
+                .andExpect(jsonPath("$.courseTitle").value("Потоки данных"))
+                .andExpect(jsonPath("$.previousLessonId").doesNotExist())
+                .andExpect(jsonPath("$.nextLessonId").value("stream-source"));
     }
 
     @Test
@@ -95,6 +120,19 @@ class CourseApiTest {
         mvc.perform(get("/api/lessons/types-var").header("X-Learner-Id", learner))
                 .andExpect(jsonPath("$.exercises[0].solved").value(true))
                 .andExpect(jsonPath("$.exercises[0].explanation").value(org.hamcrest.Matchers.containsString("Сначала пишут тип")));
+
+        mvc.perform(post("/api/submissions")
+                        .header("X-Learner-Id", learner)
+                        .contentType("application/json")
+                        .content("""
+                                {"exerciseId":"stream-intro-1","answer":{"choiceId":"b"}}
+                                """))
+                .andExpect(jsonPath("$.correct").value(true));
+
+        mvc.perform(delete("/api/courses/streams/progress").header("X-Learner-Id", learner))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/progress").header("X-Learner-Id", learner))
+                .andExpect(jsonPath("$.entries.length()").value(3));
 
         mvc.perform(delete("/api/progress").header("X-Learner-Id", learner))
                 .andExpect(status().isOk());

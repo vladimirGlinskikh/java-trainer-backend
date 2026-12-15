@@ -7,7 +7,9 @@ import app.javatrainer.content.CourseContent.ExerciseFile;
 import app.javatrainer.progress.ProgressEntry;
 import app.javatrainer.progress.ProgressService;
 import app.javatrainer.runner.DockerCodeRunner;
+import app.javatrainer.content.CourseContent.CourseFile;
 import app.javatrainer.web.ApiModels.ChoiceResponse;
+import app.javatrainer.web.ApiModels.CourseCard;
 import app.javatrainer.web.ApiModels.CourseResponse;
 import app.javatrainer.web.ApiModels.ExerciseResponse;
 import app.javatrainer.web.ApiModels.LessonLink;
@@ -43,20 +45,16 @@ public class SubmissionService {
         this.progress = progress;
     }
 
+    public List<CourseCard> courses() {
+        return catalog.courses().stream().map(this::toCard).toList();
+    }
+
+    public CourseResponse course(String courseId) {
+        return toCourse(catalog.course(courseId));
+    }
+
     public CourseResponse course() {
-        List<ModuleResponse> modules = catalog.modules().stream()
-                .map(module -> new ModuleResponse(
-                        module.id(),
-                        module.title(),
-                        module.summary(),
-                        module.lessons().stream()
-                                .map(lesson -> new LessonLink(
-                                        lesson.id(),
-                                        lesson.title(),
-                                        lesson.exercises().stream().map(ExerciseFile::id).toList()))
-                                .toList()))
-                .toList();
-        return new CourseResponse(CourseCatalog.TITLE, modules);
+        return toCourse(catalog.firstCourse());
     }
 
     public LessonResponse lesson(String lessonId, String learnerId) {
@@ -67,6 +65,8 @@ public class SubmissionService {
                 .toList();
         return new LessonResponse(
                 ref.lesson().id(),
+                ref.course().id(),
+                ref.course().title(),
                 ref.module().id(),
                 ref.module().title(),
                 ref.lesson().title(),
@@ -85,6 +85,10 @@ public class SubmissionService {
 
     public void reset(String learnerId) {
         progress.reset(learnerId);
+    }
+
+    public void resetCourse(String learnerId, String courseId) {
+        progress.reset(learnerId, catalog.exerciseIds(courseId));
     }
 
     public SubmitResponse submit(String learnerId, SubmitRequest request) {
@@ -118,6 +122,46 @@ public class SubmissionService {
         }
         var outcome = runner.run(exercise.fileName(), code.asString(), exercise.hiddenTest());
         return new CheckResult(outcome.correct(), outcome.message());
+    }
+
+    private CourseCard toCard(CourseFile course) {
+        int lessons = course.modules().stream().mapToInt(module -> module.lessons().size()).sum();
+        return new CourseCard(
+                course.id(),
+                course.title(),
+                course.summary(),
+                course.level(),
+                course.accent(),
+                course.follows(),
+                course.startLabel(),
+                course.modules().size(),
+                lessons,
+                catalog.exerciseCount(course.id()),
+                catalog.exerciseIds(course.id()));
+    }
+
+    private CourseResponse toCourse(CourseFile course) {
+        List<ModuleResponse> modules = course.modules().stream()
+                .map(module -> new ModuleResponse(
+                        module.id(),
+                        module.title(),
+                        module.summary(),
+                        module.lessons().stream()
+                                .map(lesson -> new LessonLink(
+                                        lesson.id(),
+                                        lesson.title(),
+                                        lesson.exercises().stream().map(ExerciseFile::id).toList()))
+                                .toList()))
+                .toList();
+        return new CourseResponse(
+                course.id(),
+                course.title(),
+                course.summary(),
+                course.level(),
+                course.accent(),
+                course.follows(),
+                course.startLabel(),
+                modules);
     }
 
     private ExerciseResponse toView(ExerciseFile exercise, boolean solved) {

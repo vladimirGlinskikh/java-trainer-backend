@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 @Service
@@ -34,5 +35,13 @@ public class ProgressService {
     @Transactional
     public void reset(String learnerId) {
         repository.deleteByLearnerId(learnerId);
+    }
+
+    @Transactional
+    public void reset(String learnerId, Collection<String> exerciseIds) {
+        if (exerciseIds.isEmpty()) {
+            return;
+        }
+        repository.deleteByLearnerIdAndExerciseIdIn(learnerId, exerciseIds);
     }
 }

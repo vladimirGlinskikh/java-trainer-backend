@@ -3,15 +3,30 @@ package app.javatrainer.content;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class CourseCatalogTest {
     @Test
-    void courseHasTheFullOutline() {
+    void coursesKeepSeparateOutlines() {
         CourseCatalog catalog = new CourseCatalog();
-        int lessons = catalog.modules().stream().mapToInt(module -> module.lessons().size()).sum();
-        assertEquals(6, catalog.modules().size());
-        assertEquals(14, lessons);
-        assertEquals(42, catalog.exerciseCount());
-        assertEquals(11, catalog.codeExerciseCount());
+        assertEquals(2, catalog.courses().size());
+
+        var oop = catalog.course("oop");
+        int oopLessons = oop.modules().stream().mapToInt(module -> module.lessons().size()).sum();
+        assertEquals(6, oop.modules().size());
+        assertEquals(14, oopLessons);
+        assertEquals(42, catalog.exerciseCount("oop"));
+        assertEquals(11, catalog.codeExerciseCount("oop"));
+
+        var streams = catalog.course("streams");
+        int streamLessons = streams.modules().stream().mapToInt(module -> module.lessons().size()).sum();
+        assertEquals(5, streams.modules().size());
+        assertEquals(22, streamLessons);
+        assertEquals(82, catalog.exerciseCount("streams"));
+        assertEquals(20, catalog.codeExerciseCount("streams"));
+
+        assertEquals("stream-source", catalog.nextLesson("stream-intro"));
+        assertNull(catalog.nextLesson("oop-ctor"));
+        assertNull(catalog.previousLesson("stream-intro"));
     }
 }

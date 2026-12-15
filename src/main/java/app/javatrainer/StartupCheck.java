@@ -24,8 +24,10 @@ public class StartupCheck implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        log.info("Курс «{}»: {} заданий, из них с запуском кода — {}",
-                CourseCatalog.TITLE, catalog.exerciseCount(), catalog.codeExerciseCount());
+        for (var course : catalog.courses()) {
+            log.info("Курс «{}»: {} заданий, из них с запуском кода — {}",
+                    course.title(), catalog.exerciseCount(course.id()), catalog.codeExerciseCount(course.id()));
+        }
         log.info("Образ песочницы {}: {}", image, imagePresent() ? "найден" : "не найден");
     }
 

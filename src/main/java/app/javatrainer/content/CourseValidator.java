@@ -12,9 +12,53 @@ import java.util.Set;
 
 final class CourseValidator {
     private static final Set<String> TYPES = Set.of("CHOICE", "PREDICT", "FILL", "CODE");
+    private static final Set<String> ACCENTS = Set.of("blue", "teal", "amber", "violet");
+
+    void checkLibrary(List<CourseFile> courses) {
+        if (courses == null || courses.isEmpty()) {
+            throw new IllegalStateException("В каталоге нет курсов");
+        }
+        Set<String> courseIds = new HashSet<>();
+        Set<String> lessonIds = new HashSet<>();
+        Set<String> exerciseIds = new HashSet<>();
+        for (CourseFile course : courses) {
+            check(course);
+            if (!courseIds.add(course.id())) {
+                throw new IllegalStateException("Повторяется курс " + course.id());
+            }
+            for (ModuleFile module : course.modules()) {
+                for (LessonFile lesson : module.lessons()) {
+                    if (!lessonIds.add(lesson.id())) {
+                        throw new IllegalStateException("Повторяется урок " + lesson.id());
+                    }
+                    for (ExerciseFile exercise : lesson.exercises()) {
+                        if (!exerciseIds.add(exercise.id())) {
+                            throw new IllegalStateException("Повторяется задание " + exercise.id());
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     void check(CourseFile course) {
-        if (course == null || course.modules() == null || course.modules().isEmpty()) {
+        if (course == null) {
+            throw new IllegalStateException("Пустой файл курса");
+        }
+        requireId(course.id(), "курса");
+        requireText(course.title(), "title курса " + course.id());
+        requireText(course.summary(), "summary курса " + course.id());
+        requireText(course.level(), "level курса " + course.id());
+        if (course.accent() == null || !ACCENTS.contains(course.accent())) {
+            throw new IllegalStateException("Неизвестный accent у курса " + course.id());
+        }
+        if (course.follows() != null && course.follows().isBlank()) {
+            throw new IllegalStateException("Пустое поле follows курса " + course.id());
+        }
+        if (course.startLabel() != null && course.startLabel().isBlank()) {
+            throw new IllegalStateException("Пустое поле startLabel курса " + course.id());
+        }
+        if (course.modules() == null || course.modules().isEmpty()) {
             throw new IllegalStateException("В курсе нет модулей");
         }
         Set<String> moduleIds = new HashSet<>();

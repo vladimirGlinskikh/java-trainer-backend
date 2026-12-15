@@ -6,7 +6,19 @@ public final class CourseContent {
     private CourseContent() {
     }
 
-    public record CourseFile(List<ModuleFile> modules) {
+    public record CourseFile(
+            String id,
+            String title,
+            String summary,
+            String level,
+            String accent,
+            String follows,
+            String startLabel,
+            List<ModuleFile> modules
+    ) {
+    }
+
+    public record CatalogFile(List<String> courses) {
     }
 
     public record ModuleFile(String id, String title, String summary, List<LessonFile> lessons) {

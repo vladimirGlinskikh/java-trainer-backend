@@ -1,5 +1,6 @@
 package app.javatrainer.web;
 
+import app.javatrainer.web.ApiModels.CourseCard;
 import app.javatrainer.web.ApiModels.CourseResponse;
 import app.javatrainer.web.ApiModels.LessonResponse;
 import app.javatrainer.web.ApiModels.ProgressResponse;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api")
 public class CourseController {
@@ -21,6 +24,21 @@ public class CourseController {
 
     public CourseController(SubmissionService service) {
         this.service = service;
+    }
+
+    @GetMapping("/courses")
+    public List<CourseCard> courses() {
+        return service.courses();
+    }
+
+    @GetMapping("/courses/{id}")
+    public CourseResponse courseById(@PathVariable String id) {
+        return service.course(id);
+    }
+
+    @DeleteMapping("/courses/{id}/progress")
+    public void resetCourse(@PathVariable String id, @RequestHeader("X-Learner-Id") String learnerId) {
+        service.resetCourse(LearnerIds.require(learnerId), id);
     }
 
     @GetMapping("/course")

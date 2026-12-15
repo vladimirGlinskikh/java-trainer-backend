@@ -28,7 +28,33 @@ public final class ApiModels {
     public record ProgressItem(String exerciseId, boolean solved, int attempts) {
     }
 
-    public record CourseResponse(String title, List<ModuleResponse> modules) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record CourseCard(
+            String id,
+            String title,
+            String summary,
+            String level,
+            String accent,
+            String follows,
+            String startLabel,
+            int moduleCount,
+            int lessonCount,
+            int exerciseCount,
+            List<String> exerciseIds
+    ) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record CourseResponse(
+            String id,
+            String title,
+            String summary,
+            String level,
+            String accent,
+            String follows,
+            String startLabel,
+            List<ModuleResponse> modules
+    ) {
     }
 
     public record ModuleResponse(String id, String title, String summary, List<LessonLink> lessons) {
@@ -40,6 +66,8 @@ public final class ApiModels {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record LessonResponse(
             String id,
+            String courseId,
+            String courseTitle,
             String moduleId,
             String moduleTitle,
             String title,
