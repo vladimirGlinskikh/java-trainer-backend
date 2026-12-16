@@ -1,84 +1,84 @@
 # java-trainer-backend
 
-Сервер тренажёра Java. Отдаёт каталог курсов, теорию и задания, проверяет ответ сразу и помнит, какие задания ученик уже решил. Свой код компилируется и прогоняется скрытыми тестами в отдельном контейнере без сети.
+The Java trainer server. It serves the course catalog, the theory, and the exercises, checks an answer at once, and remembers which exercises a learner has already solved. The learner’s own code is compiled and run against hidden tests in a separate container with no network.
 
-Сейчас в каталоге два курса. «С нуля до ООП» идёт от переменных до классов: шесть модулей и четырнадцать уроков. «Потоки данных» продолжает его: четыре модуля и девять уроков про `filter`, `map` и завершающие операции. В уроке короткий разбор и несколько заданий. Задания четырёх видов:
+The catalog has two courses. “From scratch to OOP” goes from variables to classes: six modules and fourteen lessons. “Data streams” continues it: five modules and twenty-two lessons on the `java.util.stream` pipeline. A lesson is a short explanation and a few exercises. There are four exercise types:
 
-- `CHOICE` — выбор одного варианта;
-- `PREDICT` — что выведет фрагмент;
-- `FILL` — пропуск в строке кода;
-- `CODE` — свой класс или метод.
+- `CHOICE` — pick one option;
+- `PREDICT` — what the fragment prints;
+- `FILL` — a blank in a line of code;
+- `CODE` — your own class or method.
 
-Интерфейс живёт отдельно. В локальной раскладке это соседний каталог `frontend`: Vite проксирует `/api` на `http://127.0.0.1:8080`.
+The interface is a separate app. In the local layout it is the sibling directory `frontend`: Vite proxies `/api` to `http://127.0.0.1:8080`.
 
-## Требования
+## Requirements
 
 - Java 21
-- Maven 3.9 или новее
-- Docker — только для заданий `CODE`
+- Maven 3.9 or newer
+- Docker — only for `CODE` exercises
 
-Задания с выбором, предсказанием вывода и пропусками работают без Docker.
+Choice, predict, and fill exercises work without Docker.
 
-## Запуск
+## Run
 
 ```bash
 mvn spring-boot:run
 ```
 
-Сервер слушает порт 8080. При старте читает `src/main/resources/content/catalog.yaml` и файлы курсов из `content/courses/`, проверяет их и пишет в лог, найден ли образ песочницы. База появляется в каталоге `data` рядом с рабочим каталогом процесса: это файл H2 `data/trainer.mv.db`.
+The server listens on port 8080. On startup it reads `src/main/resources/content/catalog.yaml` and the course files in `content/courses/`, checks them, and logs whether the sandbox image is present. The database appears in `data` next to the process working directory: the H2 file `data/trainer.mv.db`.
 
-Сервер ищет локальный тег `java-trainer-runner:1`. Исходники лежат в каталоге `runner`: `Dockerfile`, `Check.java` и `RunnerMain.java`. Соберите образ из корня репозитория:
+The server looks for the local tag `java-trainer-runner:1`. The sources are in `runner`: `Dockerfile`, `Check.java`, and `RunnerMain.java`. Build the image from the repository root:
 
 ```bash
 docker build -t java-trainer-runner:1 runner
 ```
 
-Без этого образа курс, уроки и три первых типа заданий отвечают как обычно. Отправка решения `CODE` возвращает 503.
+Without that image the courses, the lessons, and the first three exercise types answer as usual. Submitting a `CODE` solution returns 503.
 
-## Тесты
+## Tests
 
 ```bash
 mvn test
 ```
 
-Тесты поднимают H2 в памяти и не обращаются к Docker.
+The tests use an in-memory H2 database and do not call Docker.
 
-## Настройки
+## Settings
 
-Файл `src/main/resources/application.yml`:
+File `src/main/resources/application.yml`:
 
-| Параметр | По умолчанию | Смысл |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `server.port` | `8080` | Порт HTTP |
-| `spring.datasource.url` | `jdbc:h2:file:./data/trainer;DB_CLOSE_ON_EXIT=FALSE` | Файл прогресса |
-| `trainer.runner-image` | `java-trainer-runner:1` | Образ песочницы |
-| `trainer.work-root` | каталог временных файлов JVM | Куда кладутся решение и скрытый тест |
+| `server.port` | `8080` | HTTP port |
+| `spring.datasource.url` | `jdbc:h2:file:./data/trainer;DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0` | Progress file |
+| `trainer.runner-image` | `java-trainer-runner:1` | Sandbox image |
+| `trainer.work-root` | JVM temporary directory | Where the solution and the hidden test are written |
 
-Те же значения задаются переменными `SERVER_PORT`, `SPRING_DATASOURCE_URL`, `TRAINER_RUNNER_IMAGE` и `TRAINER_WORK_ROOT`.
+The same values can be set with `SERVER_PORT`, `SPRING_DATASOURCE_URL`, `TRAINER_RUNNER_IMAGE`, and `TRAINER_WORK_ROOT`.
 
-`work-root` должен быть путём, который видит и процесс сервера, и демон Docker. Демон монтирует каталог решения в песочницу по этому пути. В контейнере приложения путь фиксирован: `/var/lib/java-trainer/tmp`, и на хосте каталог монтируется туда же.
+`work-root` must be a path that both the server process and the Docker daemon can see. The daemon mounts the solution directory into the sandbox at that path. Inside the application container the path is fixed: `/var/lib/java-trainer/tmp`, and the host directory is mounted at the same place.
 
-## Ученик
+## Learner
 
-Учёток нет. Клиент сам придумывает UUID и передаёт его в заголовке `X-Learner-Id`. Для страницы урока заголовок необязателен: без него сервер не знает, что уже решено, и не отдаёт пояснения. Для прогресса и отправки ответа заголовок обязателен. Пустое значение и строка, которая не является UUID, дают ответ 400.
+There are no accounts. The client invents a UUID and sends it in the `X-Learner-Id` header. For a lesson page the header is optional: without it the server does not know what is already solved and does not return explanations. For progress and for submitting an answer the header is required. An empty value, or a string that is not a UUID, returns 400.
 
-Решённое задание остаётся решённым. Каждая отправка, в том числе повторная, увеличивает счётчик попыток.
+A solved exercise stays solved. Every submission, including a repeat, increases the attempt counter.
 
 ## HTTP API
 
-Базовый путь — `/api`. Ошибка приходит объектом `{"message": "..."}`.
+The base path is `/api`. An error is an object `{"message": "..."}`.
 
-Язык ответа задаёт заголовок `Accept-Language`. Поддержаны `ru` и `en`. Берётся первый из них в списке. Без заголовка и для любого другого языка ответ на русском. На выбранном языке приходят названия курсов, теория, формулировки заданий, пояснения и сообщения об ошибках. Код в примерах, эталонные ответы и скрытые тесты общие для обоих языков: русские строки внутри программы остаются как есть, и английский текст урока на них ссылается. Прогресс ученика общий и не зависит от языка.
+The response language is the `Accept-Language` header. `ru` and `en` are supported. The first of those in the list wins. With no header, or for any other language, the response is Russian. Course titles, theory, prompts, explanations, and error messages come back in the chosen language. Code samples, expected answers, and hidden tests are shared: Russian strings inside a program stay as they are, and the English lesson text refers to them. Learner progress is shared and does not depend on the language.
 
-| Код | Когда |
+| Code | When |
 | --- | --- |
-| 400 | Нет поля, пустой ответ, неверный UUID |
-| 404 | Нет такого урока или задания |
-| 503 | Песочница не найдена, недоступна или занята |
+| 400 | Missing field, empty answer, or a UUID that is not valid |
+| 404 | No such lesson or exercise |
+| 503 | The sandbox was not found, is unavailable, or is busy |
 
-С `http://localhost:5173` и `http://127.0.0.1:5173` разрешены запросы `GET`, `POST` и `DELETE`.
+Requests `GET`, `POST`, and `DELETE` are allowed from `http://localhost:5173` and `http://127.0.0.1:5173`.
 
-### Каталог
+### Catalog
 
 `GET /api/courses`
 
@@ -86,11 +86,11 @@ mvn test
 [
   {
     "id": "oop",
-    "title": "С нуля до ООП",
-    "summary": "От первой переменной до своего класса…",
-    "level": "Начальный",
+    "title": "From scratch to OOP",
+    "summary": "From the first variable to your own class…",
+    "level": "Beginner",
     "accent": "blue",
-    "startLabel": "Начать с первой переменной",
+    "startLabel": "Start with the first variable",
     "moduleCount": 6,
     "lessonCount": 14,
     "exerciseCount": 42,
@@ -99,29 +99,29 @@ mvn test
 ]
 ```
 
-Порядок совпадает с `catalog.yaml`. Поле `follows` есть только у курса, который продолжает другой. `accent` — один из `blue`, `teal`, `amber`, `violet`: интерфейс красит карточку. `exerciseIds` нужны клиенту, чтобы посчитать прогресс этого курса, не запрашивая каждый урок. Правильных ответов в списке нет.
+The order matches `catalog.yaml`. `follows` is present only on a course that continues another one. `accent` is one of `blue`, `teal`, `amber`, `violet`: the interface paints the card with it. `exerciseIds` let the client count this course’s progress without requesting every lesson. The list does not contain the right answers.
 
-`GET /api/courses/{id}` отдаёт содержание одного курса. Неизвестный id даёт 404.
+`GET /api/courses/{id}` returns the outline of one course. An unknown id returns 404.
 
-`GET /api/course` — то же содержание, что у первого курса в каталоге. Сейчас это «С нуля до ООП».
+`GET /api/course` is the outline of the first course in the catalog. Right now that is “From scratch to OOP”.
 
 ```json
 {
   "id": "oop",
-  "title": "С нуля до ООП",
-  "summary": "От первой переменной до своего класса…",
-  "level": "Начальный",
+  "title": "From scratch to OOP",
+  "summary": "From the first variable to your own class…",
+  "level": "Beginner",
   "accent": "blue",
-  "startLabel": "Начать с первой переменной",
+  "startLabel": "Start with the first variable",
   "modules": [
     {
       "id": "types",
-      "title": "Переменные и типы",
-      "summary": "Как объявить переменную…",
+      "title": "Variables and types",
+      "summary": "How to declare a variable…",
       "lessons": [
         {
           "id": "types-var",
-          "title": "Первая переменная",
+          "title": "The first variable",
           "exerciseIds": ["types-var-1", "types-var-2", "types-var-3"]
         }
       ]
@@ -130,29 +130,29 @@ mvn test
 }
 ```
 
-В содержании курса нет текста уроков и правильных ответов. Порядок модулей и уроков совпадает с файлом курса.
+A course outline has no lesson text and no right answers. Module and lesson order matches the course file.
 
-### Урок
+### Lesson
 
 `GET /api/lessons/{id}`
 
-Необязательный заголовок: `X-Learner-Id`.
+Optional header: `X-Learner-Id`.
 
 ```json
 {
   "id": "types-var",
   "courseId": "oop",
-  "courseTitle": "С нуля до ООП",
+  "courseTitle": "From scratch to OOP",
   "moduleId": "types",
-  "moduleTitle": "Переменные и типы",
-  "title": "Первая переменная",
+  "moduleTitle": "Variables and types",
+  "title": "The first variable",
   "theory": "…",
   "nextLessonId": "types-four",
   "exercises": [
     {
       "id": "types-var-1",
       "type": "CHOICE",
-      "prompt": "Какая строка объявляет целую переменную…",
+      "prompt": "Which line declares an integer variable…",
       "choices": [{ "id": "a", "text": "int x == 7;" }],
       "solved": false
     }
@@ -160,46 +160,46 @@ mvn test
 }
 ```
 
-Поля задания зависят от типа. У `PREDICT` есть `code`, у `FILL` — `template` с пропусками `___`, у `CODE` — `fileName` и заготовка `starter`. Пояснение `explanation` в уроке есть у уже решённого задания. Пустые поля в JSON не попадают: у первого урока нет `previousLessonId`, у последнего нет `nextLessonId`. Правильный вариант, допустимые ответы, списки пропусков и скрытый тест в этот ответ не входят.
+Exercise fields depend on the type. `PREDICT` has `code`, `FILL` has a `template` with `___` blanks, and `CODE` has `fileName` and a `starter`. In the lesson, `explanation` is present for an exercise that is already solved. Empty fields are omitted from the JSON: the first lesson has no `previousLessonId`, and the last lesson has no `nextLessonId`. The correct choice, the accepted answers, the blank lists, and the hidden test are not part of this response.
 
-### Ответ
+### Submission
 
 `POST /api/submissions`
 
-Заголовок `X-Learner-Id` обязателен.
+The `X-Learner-Id` header is required.
 
 ```json
 { "exerciseId": "types-var-1", "answer": { "choiceId": "b" } }
 ```
 
-Тело `answer` по типам:
+The `answer` body by type:
 
-| Тип | Поле |
+| Type | Field |
 | --- | --- |
-| `CHOICE` | `choiceId` — идентификатор варианта |
-| `PREDICT` | `text` — ожидаемый вывод |
-| `FILL` | `blanks` — массив строк, по одной на пропуск, слева направо |
-| `CODE` | `code` — полный исходник, не длиннее 16 000 символов |
+| `CHOICE` | `choiceId` — the option id |
+| `PREDICT` | `text` — the expected output |
+| `FILL` | `blanks` — an array of strings, one per blank, left to right |
+| `CODE` | `code` — the full source, at most 16,000 characters |
 
-Ответ сервера:
+The server response:
 
 ```json
 {
   "correct": true,
-  "message": "Верно.",
-  "explanation": "Сначала пишут тип int…",
+  "message": "Correct.",
+  "explanation": "Write the type int first…",
   "attempts": 1,
   "solved": true
 }
 ```
 
-Пояснение приходит в каждом ответе на отправку. При неверном `PREDICT` и `FILL` поле `message` содержит ожидаемый вариант.
+The explanation is included in every submission response. For a wrong `PREDICT` or `FILL`, `message` contains the expected answer.
 
-Сравнение вывода снимает перевод строки в стиле Windows и пробелы в конце строк. Для пропуска сравнивается обрезанная строка с любым допустимым вариантом; в выражении без кавычек внутренние пробелы не учитываются.
+Output comparison strips Windows newlines and spaces at the end of lines. A blank is compared, after trimming, with any accepted answer; inside an expression that has no quotes, spaces inside the text are ignored.
 
-### Прогресс
+### Progress
 
-`GET /api/progress` — записи этого ученика:
+`GET /api/progress` returns this learner’s records:
 
 ```json
 {
@@ -209,63 +209,63 @@ mvn test
 }
 ```
 
-`DELETE /api/progress` стирает весь прогресс этого ученика и возвращает пустой ответ 200. Курсы при этом не меняются.
+`DELETE /api/progress` erases all progress for this learner and returns an empty 200. The courses themselves do not change.
 
-`DELETE /api/courses/{id}/progress` стирает только задания этого курса. Прогресс других курсов остаётся. Неизвестный курс даёт 404.
+`DELETE /api/courses/{id}/progress` erases only the exercises of that course. Progress in other courses stays. An unknown course returns 404.
 
-## Как устроены курсы
+## How the courses are laid out
 
-Каталог — `src/main/resources/content/catalog.yaml`. В нём имена файлов по порядку. Сами курсы лежат в `content/courses/`. Сервер читает их один раз при старте. После правки процесс нужно перезапустить: битый файл не даст приложению подняться.
+The catalog is `src/main/resources/content/catalog.yaml`. It lists file names in order. The Russian courses live in `content/courses/`, and the English courses live in `content/i18n/en/` under the same names. The server reads both languages once at startup and checks that the translation matches the Russian course in ids, code, answers, starters, and hidden tests. After an edit, restart the process: a broken file keeps the application from starting.
 
-Новый курс — это новый yaml и строка в каталоге. Идентификаторы курса, модулей, уроков и заданий не повторяются ни внутри файла, ни между курсами: прогресс и адрес урока общие на всё приложение. У курса обязательны `id`, `title`, `summary`, `level` и `accent`. `follows` и `startLabel` можно не писать.
+A new course is a pair of yaml files plus a line in the catalog. Course, module, lesson, and exercise ids are unique inside a file and across courses: progress and the lesson address are shared by the whole application. A course must have `id`, `title`, `summary`, `level`, and `accent`. `follows` and `startLabel` may be omitted.
 
-Состав «С нуля до ООП»:
+“From scratch to OOP”:
 
-| Модуль | Уроки |
+| Module | Lessons |
 | --- | --- |
-| Переменные и типы | Первая переменная, Четыре частых типа, Присваивание |
-| Условия | if и else, И, или, не |
-| Циклы | Цикл for, Цикл while |
-| Методы | Свой метод, Несколько return |
-| Массивы | Массив, Обход массива |
-| Классы и объекты | Класс и объект, Поля и методы, Конструктор |
+| Variables and types | The first variable, Four common types, Assignment |
+| Conditions | if and else, And, or, not |
+| Loops | The for loop, The while loop |
+| Methods | Your own method, Several return statements |
+| Arrays | An array, Walking an array |
+| Classes and objects | Class and object, Fields and methods, Constructor |
 
-Состав «Потоки данных»:
+“Data streams”:
 
-| Модуль | Уроки |
+| Module | Lessons |
 | --- | --- |
-| Конвейер | Что такое поток, Источники, Две фазы конвейера, Лямбда и ссылка на метод |
-| Промежуточные операции | filter, map, flatMap, distinct и sorted, limit и skip, takeWhile и dropWhile |
-| Терминальные операции | count, sum, min и max, anyMatch, allMatch, noneMatch, findFirst и findAny, reduce, collect, groupingBy и partitioningBy |
-| Правила конвейера | Один проход и невмешательство, Ленивость и короткое замыкание, Порядок встречи, Параллельный режим |
-| Практика | iterate, generate и concat, Сборные задачи |
+| The pipeline | What a stream is, Sources, Two phases of a pipeline, A lambda and a method reference |
+| Intermediate operations | filter, map, flatMap, distinct and sorted, limit and skip, takeWhile and dropWhile |
+| Terminal operations | count, sum, min, and max, anyMatch, allMatch, noneMatch, findFirst and findAny, reduce, collect, groupingBy and partitioningBy |
+| Pipeline rules | One pass and non-interference, Laziness and short-circuiting, Encounter order, Parallel mode |
+| Practice | iterate, generate, and concat, Combined tasks |
 
-Идентификаторы модулей, уроков, заданий и вариантов — строчные латинские буквы, цифры и дефис: `types-var-1`. Внутри своего списка идентификатор встречается один раз, а уроки и задания ещё и не повторяются в других курсах. У каждого модуля есть непустые `title` и `summary`, у урока — `title`, `theory` и хотя бы одно задание. У задания обязательны `prompt` и `explanation`.
+Ids of modules, lessons, exercises, and choices are lowercase Latin letters, digits, and hyphens: `types-var-1`. An id appears once in its own list, and lessons and exercises are also unique across courses. Every module has a non-empty `title` and `summary`. A lesson has `title`, `theory`, and at least one exercise. An exercise must have `prompt` and `explanation`.
 
-Ниже схема четырёх типов. Фрагменты взяты из курса и для краткости собраны в один урок.
+The sketch below shows the four types. The fragments come from the course and, for brevity, sit in one lesson.
 
 ```yaml
 id: oop
-title: С нуля до ООП
-summary: От первой переменной до своего класса.
-level: Начальный
+title: From scratch to OOP
+summary: From the first variable to your own class.
+level: Beginner
 accent: blue
-startLabel: Начать с первой переменной
+startLabel: Start with the first variable
 modules:
   - id: types
-    title: Переменные и типы
-    summary: Как объявить переменную и чем отличаются типы.
+    title: Variables and types
+    summary: How to declare a variable, and how the types differ.
     lessons:
       - id: types-var
-        title: Первая переменная
+        title: The first variable
         theory: |
-          Текст урока. Фрагменты кода — обычные блоки Markdown.
+          Lesson text. Code fragments are ordinary Markdown blocks.
         exercises:
           - id: types-var-1
             type: CHOICE
-            prompt: Какая строка объявляет целую переменную `x` со значением 7?
+            prompt: Which line declares an integer variable `x` with the value 7?
             explanation: |
-              Сначала тип `int`, потом имя, затем `=` и значение.
+              The type `int` comes first, then the name, then `=` and the value.
             choices:
               - id: a
                 text: "int x == 7;"
@@ -275,9 +275,9 @@ modules:
 
           - id: types-var-2
             type: PREDICT
-            prompt: Что напечатает фрагмент?
+            prompt: What does this fragment print?
             explanation: |
-              `int b = a` копирует число.
+              `int b = a` copies the number.
             code: |
               int a = 3;
               int b = a;
@@ -288,9 +288,9 @@ modules:
 
           - id: types-var-3
             type: FILL
-            prompt: Объявите целую переменную `year` со значением 2026.
+            prompt: Declare an integer variable `year` with the value 2026.
             explanation: |
-              Целое пишут без кавычек.
+              Write a whole number without quotes.
             template: "int year = ___;"
             blanks:
               - ["2026"]
@@ -298,9 +298,9 @@ modules:
           - id: types-assign-3
             type: CODE
             prompt: |
-              Метод `next` получает целое `n` и возвращает число на один больше.
+              The method `next` takes an integer `n` and returns the number one greater.
             explanation: |
-              Достаточно вернуть `n + 1`.
+              Returning `n + 1` is enough.
             fileName: Solution.java
             starter: |
               public class Solution {
@@ -319,43 +319,43 @@ modules:
               }
 ```
 
-Дополнительные правила проверки файла:
+Further checks on the file:
 
-- у `CHOICE` не меньше двух вариантов, и `correctId` совпадает с одним из них;
-- у `PREDICT` есть непустой `code` и хотя бы один вариант в `answers`;
-- в `template` число маркеров `___` совпадает с числом списков в `blanks`, и каждый список не пуст;
-- `fileName` совпадает с шаблоном `Имя.java`: имя начинается с буквы или `_` и дальше содержит буквы, цифры и `_`;
-- заготовка содержит `class` с тем же именем, что и файл;
-- скрытый тест вызывает `jt.Check.ok()`.
+- a `CHOICE` has at least two options, and `correctId` matches one of them;
+- a `PREDICT` has a non-empty `code` and at least one entry in `answers`;
+- the number of `___` markers in `template` matches the number of lists in `blanks`, and every list is non-empty;
+- `fileName` matches `Name.java`: the name starts with a letter or `_` and then contains letters, digits, and `_`;
+- the starter contains `class` with the same name as the file;
+- the hidden test calls `jt.Check.ok()`.
 
-Ученик не объявляет пакет. Класс лежит в пакете по умолчанию, имя файла совпадает с публичным классом.
+The learner does not declare a package. The class sits in the default package, and the file name matches the public class.
 
-## Проверка своего кода
+## Checking the learner’s code
 
-Сервер пишет решение и `HiddenTest.java` во временные каталоги и запускает контейнер. Одновременно идут не больше двух таких проверок. Если оба слота заняты дольше 30 секунд, клиент получает 503.
+The server writes the solution and `HiddenTest.java` into temporary directories and starts a container. At most two such checks run at once. If both slots stay busy for longer than 30 seconds, the client receives 503.
 
-Контейнер запускается так:
+The container is started with:
 
 - `--network none`
-- `--read-only`, запись только в `tmpfs` на `/tmp` размером 256 МиБ
-- `--memory 512m` и такой же предел с учётом swap
+- `--read-only`, with writes only to a `tmpfs` on `/tmp` of 256 MiB
+- `--memory 512m` and the same limit including swap
 - `--cpus 1`, `--pids-limit 64`
-- `--cap-drop ALL` и `no-new-privileges`
-- каталог решения смонтирован в `/work` только для чтения, скрытый тест — в `/hidden`
+- `--cap-drop ALL` and `no-new-privileges`
+- the solution directory mounted at `/work` read-only, and the hidden test at `/hidden`
 
-Внешний предел ожидания — 25 секунд, после чего контейнер останавливается. Сам образ ограничивает выполнение теста восемью секундами. На стандартный вывод он печатает один JSON-объект. `{"status":"ok"}` означает верное решение. Любой другой `status` — ошибка; текст берётся из `message`.
+The outer wait is 25 seconds, after which the container is stopped. The image itself limits the test run to eight seconds. It prints one JSON object to standard output. `{"status":"ok"}` means the solution is correct. Any other `status` is a failure; the text comes from `message`.
 
-Скрытый тест вызывает `jt.Check.eq(фактическое, ожидаемое, подпись)` и в конце `jt.Check.ok()`. Класс `jt.Check` уже лежит в образе. Ученик его не пишет и не видит текст теста.
+A hidden test calls `jt.Check.eq(actual, expected, label)` and finishes with `jt.Check.ok()`. The class `jt.Check` is already in the image. The learner does not write it and does not see the test text.
 
-## Образ приложения
+## Application image
 
-`Dockerfile` собирается из каталога, где рядом лежат `backend/` и `frontend/`:
+The `Dockerfile` is built from the directory that contains `backend/` and `frontend/` side by side:
 
 ```bash
 docker build -f backend/Dockerfile -t java-trainer .
 ```
 
-Образ содержит JAR и зависимости фронтенда. При старте фронтенд собирается заново и слушает порт 5173, API остаётся на 8080. Для заданий `CODE` на демоне хоста уже должен быть образ `java-trainer-runner:1`.
+The image contains the JAR and the frontend dependencies. On startup the frontend is built again and listens on port 5173. The API stays on 8080. `CODE` exercises also need the image `java-trainer-runner:1` on the host daemon.
 
 ```bash
 docker run --rm \
@@ -367,4 +367,4 @@ docker run --rm \
   java-trainer
 ```
 
-Сокет Docker нужен, чтобы сервер запускал песочницу на демоне хоста. Каталог `/var/lib/java-trainer/tmp` монтируется тем же путём, что и на хосте: демон подставляет файлы решения в песочницу по пути, который записал процесс внутри контейнера. Прогресс хранится в томе `java-trainer-data`.
+The Docker socket lets the server start the sandbox on the host daemon. The directory `/var/lib/java-trainer/tmp` is mounted at the same path as on the host: the daemon places the solution files into the sandbox at the path the process inside the container wrote down. Progress is stored in the volume `java-trainer-data`.
