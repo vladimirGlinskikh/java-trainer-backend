@@ -1,0 +1,982 @@
+id: oop
+title: From scratch to OOP
+summary: From the first variable to your own class. Types, conditions, loops, methods, arrays, and objects.
+level: Beginner
+accent: blue
+startLabel: Start with the first variable
+
+modules:
+  - id: types
+    title: Variables and types
+    summary: How to declare a variable, and how integers, fractions, strings, and boolean values differ.
+    lessons:
+      - id: types-var
+        title: The first variable
+        theory: |
+          A program stores data in variables. A variable has a type, a name, and a value.
+
+          ```java
+          int age = 20;
+          ```
+
+          `int` means the variable holds a whole number. `age` is the name. `20` is the value. The `=` sign stores the value in the variable, and a semicolon ends the statement.
+
+          A name starts with a letter. After that you may use letters, digits, and `_`. A space is not allowed in a name.
+
+          To show a value, write:
+
+          ```java
+          System.out.println(age);
+          ```
+
+          The statement prints the value and moves to the next line. In the first exercises a fragment is enough: the trainer does not ask you to wrap it in a class and a `main` method.
+        exercises:
+          - id: types-var-1
+            type: CHOICE
+            prompt: Which line declares an integer variable `x` with the value 7?
+            explanation: |
+              Write the type `int` first, then the name, then a single `=` and the value. `==` compares; it does not assign. Java has no type named `integer`.
+            choices:
+              - id: a
+                text: "int x == 7;"
+              - id: b
+                text: "int x = 7;"
+              - id: c
+                text: "x int = 7;"
+              - id: d
+                text: "integer x = 7;"
+            correctId: b
+          - id: types-var-2
+            type: PREDICT
+            prompt: What does this fragment print? `b` receives a copy of the value, not a link to `a`.
+            explanation: |
+              The line `int b = a` copies the current number 3. Later `a` becomes 10, while `b` stays 3.
+            code: |
+              int a = 3;
+              int b = a;
+              a = 10;
+              System.out.println(b);
+            answers:
+              - "3"
+          - id: types-var-3
+            type: FILL
+            prompt: Declare an integer variable `year` with the value 2026.
+            explanation: |
+              Write a whole number without quotes and without a fractional part: `int year = 2026;`
+            template: "int year = ___;"
+            blanks:
+              - ["2026"]
+
+      - id: types-four
+        title: Four common types
+        theory: |
+          Besides `int`, three other types come up all the time.
+
+          - `double` is a fractional number: `double price = 19.5;`. Write the fractional part with a dot.
+          - `boolean` is a logical value. There are exactly two: `true` and `false`.
+          - `String` is text: `String city = "Казань";`. The quotes are double quotes.
+
+          Dividing two `int` values drops the fractional part: `7 / 2` equals `3`. If at least one number is fractional, the result is fractional too: `7 / 2.0` equals `3.5`.
+
+          `+` can also join strings. The expression is evaluated left to right, and a number next to a string becomes text:
+
+          ```java
+          System.out.println("Ответ: " + 1 + 2);
+          ```
+
+          The result is `Ответ: 12`, not `Ответ: 3`. Parentheses change the order: `"Ответ: " + (1 + 2)` gives `Ответ: 3`.
+        exercises:
+          - id: types-four-1
+            type: PREDICT
+            prompt: What does dividing two integers print?
+            explanation: |
+              Both numbers have type `int`, so the fractional part is dropped. `7 / 2` equals 3, not 3.5.
+            code: |
+              System.out.println(7 / 2);
+            answers:
+              - "3"
+          - id: types-four-2
+            type: PREDICT
+            prompt: What changes if you write the divisor as a fractional number?
+            explanation: |
+              The literal `2.0` has type `double`. The division becomes fractional, and the screen shows `3.5`.
+            code: |
+              System.out.println(7 / 2.0);
+            answers:
+              - "3.5"
+          - id: types-four-3
+            type: PREDICT
+            prompt: What does joining a string and two numbers print?
+            explanation: |
+              Left to right: first `"Ответ: " + 1` produces the string `Ответ: 1`, then `2` is appended to it. The sum of 1 and 2 is not computed here.
+            code: |
+              System.out.println("Ответ: " + 1 + 2);
+            answers:
+              - "Ответ: 12"
+          - id: types-four-4
+            type: CHOICE
+            prompt: What is the type of the value `true`?
+            explanation: |
+              `true` and `false` are values of type `boolean`. A string would look like `"true"` in quotes.
+            choices:
+              - id: a
+                text: int
+              - id: b
+                text: String
+              - id: c
+                text: boolean
+              - id: d
+                text: double
+            correctId: c
+
+      - id: types-assign
+        title: Assignment
+        theory: |
+          The `=` sign does not mean “equals”. It means “evaluate the right-hand side and store the result in the variable on the left”.
+
+          ```java
+          int x = 1;
+          x = x + 2;
+          ```
+
+          First `x + 2` is evaluated and the result is 3. Then 3 is stored in `x`. The old value is gone.
+
+          The variable’s type does not change: you cannot store text in an `int`.
+
+          Below is the first starter where you write the code yourself. The method is already declared. Your job is the expression after `return`: that expression is the method’s answer.
+
+          ```java
+          public static int next(int n) {
+              return n + 1;
+          }
+          ```
+
+          For now, the words `public static` are just part of the starter. We will cover methods in a separate module.
+        exercises:
+          - id: types-assign-1
+            type: PREDICT
+            prompt: What is `x` equal to by the time it is printed?
+            explanation: |
+              First `x` becomes `1 + 2`, which is 3. Then `x * 3` gives 9, and that value is printed.
+            code: |
+              int x = 1;
+              x = x + 2;
+              x = x * 3;
+              System.out.println(x);
+            answers:
+              - "9"
+          - id: types-assign-2
+            type: FILL
+            prompt: Increase `count` by one. The right-hand side must be an expression, and the left-hand side must be the same variable.
+            explanation: |
+              Read the old value on the right and add one: `count = count + 1;`
+            template: "count = ___;"
+            blanks:
+              - ["count + 1"]
+          - id: types-assign-3
+            type: CODE
+            prompt: |
+              The method `next` receives an integer `n` and returns the number that is one greater. Do not change the class name or the signature.
+            explanation: |
+              It is enough to return `n + 1`. `return` hands that number back to whoever called the method.
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int next(int n) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.next(0), 1, "next(0)");
+                      jt.Check.eq(Solution.next(4), 5, "next(4)");
+                      jt.Check.eq(Solution.next(-2), -1, "next(-2)");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: cond
+    title: Conditions
+    summary: Branches with if and else, comparisons, and the operators and, or, and not.
+    lessons:
+      - id: cond-if
+        title: if and else
+        theory: |
+          `if` runs a block only when the condition is true.
+
+          ```java
+          int temp = 30;
+          if (temp > 25) {
+              System.out.println("жарко");
+          } else {
+              System.out.println("нормально");
+          }
+          ```
+
+          The condition goes in parentheses, and the body goes in braces. The `else` branch is optional.
+
+          Numbers are compared like this: `>` `<` `>=` `<=`. Equality is `==`, and inequality is `!=`. A single `=` will not do here: it assigns.
+
+          The remainder of division is written with `%`. An even number leaves a remainder of zero when divided by 2: `n % 2 == 0`.
+        exercises:
+          - id: cond-if-1
+            type: PREDICT
+            prompt: Which branch runs?
+            explanation: |
+              30 is greater than 25, so the first branch runs and the program prints `жарко`.
+            code: |
+              int temp = 30;
+              if (temp > 25) {
+                  System.out.println("жарко");
+              } else {
+                  System.out.println("нормально");
+              }
+            answers:
+              - "жарко"
+          - id: cond-if-2
+            type: PREDICT
+            prompt: What does the evenness check print?
+            explanation: |
+              The remainder `4 % 2` equals 0, the condition is true, and the program prints `чётное`.
+            code: |
+              int n = 4;
+              if (n % 2 == 0) {
+                  System.out.println("чётное");
+              } else {
+                  System.out.println("нечётное");
+              }
+            answers:
+              - "чётное"
+          - id: cond-if-3
+            type: FILL
+            prompt: Finish the condition. The word "да" is printed when `age` is not less than 18.
+            explanation: |
+              “Not less than” is written as `>=`: `if (age >= 18)`.
+            template: |
+              if (age ___) {
+                  System.out.println("да");
+              }
+            blanks:
+              - [">= 18"]
+
+      - id: cond-logic
+        title: And, or, not
+        theory: |
+          Several conditions are joined by operators.
+
+          - `&&` means “and”. Both conditions must be true.
+          - `||` means “or”. One is enough.
+          - `!` means “not”. It flips the value: true becomes false and the other way around.
+
+          ```java
+          int age = 20;
+          boolean student = true;
+          if (age >= 18 && student) {
+              System.out.println("скидка");
+          }
+          ```
+
+          `&&` checks the left side first. If it is false, the right side is not evaluated. `||` does not evaluate the right side if the left side is already true.
+        exercises:
+          - id: cond-logic-1
+            type: PREDICT
+            prompt: What does the expression print? The answer is `true` or `false`.
+            explanation: |
+              5 is greater than 0 and at the same time less than 10. Both conditions are true, so the result is `true`.
+            code: |
+              int x = 5;
+              System.out.println(x > 0 && x < 10);
+            answers:
+              - "true"
+          - id: cond-logic-2
+            type: PREDICT
+            prompt: What does the expression print?
+            explanation: |
+              5 is not less than zero and not greater than 10. Both conditions are false, and `||` needs at least one of them to be true. The result is `false`.
+            code: |
+              int x = 5;
+              System.out.println(x < 0 || x > 10);
+            answers:
+              - "false"
+          - id: cond-logic-3
+            type: CHOICE
+            prompt: What does `!isOpen` mean if `isOpen` has type `boolean`?
+            explanation: |
+              The exclamation mark flips a boolean value. If `isOpen` is `true`, `!isOpen` is `false`.
+            choices:
+              - id: a
+                text: isOpen is greater than zero
+              - id: b
+                text: the opposite value of isOpen
+              - id: c
+                text: isOpen is always true
+              - id: d
+                text: this is illegal; the program will not compile
+            correctId: b
+
+  - id: loops
+    title: Loops
+    summary: Repeating with for and while, and how to avoid an infinite loop.
+    lessons:
+      - id: loops-for
+        title: The for loop
+        theory: |
+          `for` repeats a block a known number of times.
+
+          ```java
+          for (int i = 1; i <= 3; i++) {
+              System.out.println(i);
+          }
+          ```
+
+          There are three parts inside the parentheses:
+
+          1. `int i = 1` runs once, before the loop.
+          2. `i <= 3` is checked before every entry. If the condition is false, the loop ends.
+          3. `i++` runs after every pass. It is a short way to write `i = i + 1`.
+
+          The screen will show the numbers 1, 2, and 3, each on its own line.
+
+          A sum is accumulated in a variable declared before the loop. Inside the loop, the next value is added to it.
+        exercises:
+          - id: loops-for-1
+            type: PREDICT
+            prompt: What does the program print after the loop?
+            explanation: |
+              The values 1, 2, and 3 are added to the sum in turn. The result is 6.
+            code: |
+              int s = 0;
+              for (int i = 1; i <= 3; i++) {
+                  s = s + i;
+              }
+              System.out.println(s);
+            answers:
+              - "6"
+          - id: loops-for-2
+            type: PREDICT
+            prompt: How many times does the loop body run?
+            explanation: |
+              `i` takes the values 0, 1, 2, and 3. The condition `i < 4` is already false at 4. The body runs 4 times, so `n` equals 4.
+            code: |
+              int n = 0;
+              for (int i = 0; i < 4; i++) {
+                  n++;
+              }
+              System.out.println(n);
+            answers:
+              - "4"
+          - id: loops-for-3
+            type: FILL
+            prompt: The loop must run exactly `times` times. The counter starts at zero. Fill in the bound.
+            explanation: |
+              When the counter starts at zero, the condition “strictly less than `times`” gives exactly `times` passes: `i < times`.
+            template: "for (int i = 0; i < ___; i++) {"
+            blanks:
+              - ["times"]
+
+      - id: loops-while
+        title: The while loop
+        theory: |
+          `while` repeats the body while the condition is true.
+
+          ```java
+          int n = 3;
+          while (n > 0) {
+              System.out.println(n);
+              n = n - 1;
+          }
+          ```
+
+          If you forget to change `n`, the condition stays true and the loop never ends. The trainer stops such a program when the time limit is reached.
+
+          `while` is useful when the number of repetitions is not known in advance. When there is a counter with a clear bound, `for` is usually easier to read.
+        exercises:
+          - id: loops-while-1
+            type: PREDICT
+            prompt: What does the loop print? Each number is on its own line.
+            explanation: |
+              First 3 is printed, then `n` becomes 2, then 1. When `n` equals 0, the condition `n > 0` is false and the loop stops.
+            code: |
+              int n = 3;
+              while (n > 0) {
+                  System.out.println(n);
+                  n = n - 1;
+              }
+            answers:
+              - "3\n2\n1"
+          - id: loops-while-2
+            type: PREDICT
+            prompt: What value is left in `x` after the loop?
+            explanation: |
+              The values step by step are 1, 2, 4, 8, and 16. At 16 the condition `x < 10` is already false, so 16 is printed.
+            code: |
+              int x = 1;
+              while (x < 10) {
+                  x = x * 2;
+              }
+              System.out.println(x);
+            answers:
+              - "16"
+          - id: loops-while-3
+            type: CHOICE
+            prompt: When does a `while` loop become infinite?
+            explanation: |
+              The loop continues while the condition is true. If the body never makes the condition false, the repetitions never end.
+            choices:
+              - id: a
+                text: If the body contains no System.out.println
+              - id: b
+                text: If the condition may never become false
+              - id: c
+                text: If the variable has type int
+              - id: d
+                text: If the loop is written after a variable declaration
+            correctId: b
+
+  - id: methods
+    title: Methods
+    summary: Your own methods, parameters, and return.
+    lessons:
+      - id: methods-intro
+        title: Your own method
+        theory: |
+          A method is a named piece of a program. You call it by name so you do not copy the same code again.
+
+          ```java
+          public static int add(int a, int b) {
+              return a + b;
+          }
+          ```
+
+          - `int` before the name is the type of the result.
+          - `add` is the method name.
+          - `int a, int b` are the parameters. The actual numbers arrive at the moment of the call.
+          - `return` hands back the result and ends the method.
+
+          The call `add(2, 3)` returns 5.
+
+          If a method returns nothing and only does work, write `void` instead of a type.
+
+          In coding exercises the class is named as the task says. You must not change method names or parameter types: the checker calls them exactly that way.
+        exercises:
+          - id: methods-intro-1
+            type: CHOICE
+            prompt: What does `return` do inside a method?
+            explanation: |
+              `return` hands a value back to the calling code and ends the method. Statements after a `return` that has already run are not executed.
+            choices:
+              - id: a
+                text: Declares a new variable
+              - id: b
+                text: Returns the result and ends the method
+              - id: c
+                text: Prints text to the screen
+              - id: d
+                text: Starts a loop
+            correctId: b
+          - id: methods-intro-2
+            type: PREDICT
+            prompt: What does the call on the last line print?
+            explanation: |
+              `doubleIt(6)` returns `6 * 2`, which is 12. That number is what reaches `println`.
+            code: |
+              public static int doubleIt(int n) {
+                  return n * 2;
+              }
+
+              System.out.println(doubleIt(6));
+            answers:
+              - "12"
+          - id: methods-intro-3
+            type: CODE
+            prompt: |
+              Write a method `add` that returns the sum of two integers. Leave the class `Solution` and the signature as they are in the starter.
+            explanation: |
+              The method body is a single line: `return a + b;`
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int add(int a, int b) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.add(2, 3), 5, "add(2, 3)");
+                      jt.Check.eq(Solution.add(-1, 1), 0, "add(-1, 1)");
+                      jt.Check.eq(Solution.add(0, 0), 0, "add(0, 0)");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: methods-return
+        title: Several return statements
+        theory: |
+          A method can contain several `return` statements. The first one that execution reaches is the one that runs.
+
+          ```java
+          public static int sign(int n) {
+              if (n > 0) {
+                  return 1;
+              }
+              if (n < 0) {
+                  return -1;
+              }
+              return 0;
+          }
+          ```
+
+          Every returned value must match the method’s type. For `boolean`, return `true` or `false`.
+
+          The absolute value of a number: if the number is negative, return it with the opposite sign; otherwise return the number itself. Leave zero as zero.
+        exercises:
+          - id: methods-return-1
+            type: CODE
+            prompt: |
+              The method `sign` returns 1 if `n` is greater than zero, -1 if it is less, and 0 if `n` equals zero.
+            explanation: |
+              Two `if` branches return 1 and -1. After them the remaining case is zero: `return 0;`
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int sign(int n) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sign(5), 1, "sign(5)");
+                      jt.Check.eq(Solution.sign(-3), -1, "sign(-3)");
+                      jt.Check.eq(Solution.sign(0), 0, "sign(0)");
+                      jt.Check.ok();
+                  }
+              }
+          - id: methods-return-2
+            type: CODE
+            prompt: |
+              The method `abs` returns the absolute value of a number: the distance from `n` to zero. For a negative number that is the same number without the minus.
+            explanation: |
+              If `n < 0`, return `-n`. Otherwise return `n`.
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int abs(int n) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.abs(-4), 4, "abs(-4)");
+                      jt.Check.eq(Solution.abs(4), 4, "abs(4)");
+                      jt.Check.eq(Solution.abs(0), 0, "abs(0)");
+                      jt.Check.ok();
+                  }
+              }
+          - id: methods-return-3
+            type: CODE
+            prompt: |
+              The method `isEven` returns `true` if `n` is even and `false` if it is odd. Treat zero as even. Negative even numbers are even too.
+            explanation: |
+              Evenness is checked with the remainder: `return n % 2 == 0;`
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static boolean isEven(int n) {
+                      return false;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.isEven(4), true, "4");
+                      jt.Check.eq(Solution.isEven(7), false, "7");
+                      jt.Check.eq(Solution.isEven(0), true, "0");
+                      jt.Check.eq(Solution.isEven(-2), true, "-2");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: arrays
+    title: Arrays
+    summary: Several values of one type under one name, and walking them with a loop.
+    lessons:
+      - id: arrays-intro
+        title: An array
+        theory: |
+          An array stores several values of one type.
+
+          ```java
+          int[] nums = {10, 20, 30};
+          ```
+
+          Indexes start at zero. `nums[0]` equals 10, and `nums[1]` equals 20. `nums.length` is the length; here it equals 3. The last index is `length - 1`.
+
+          Going past the bound, for example `nums[3]`, stops the program with the error `ArrayIndexOutOfBoundsException`.
+
+          An empty array is written like this: `int[] empty = {};`. Its length is 0.
+        exercises:
+          - id: arrays-intro-1
+            type: PREDICT
+            prompt: What does reading the element print?
+            explanation: |
+              Indexing starts at zero. The element at index 0 is 10.
+            code: |
+              int[] nums = {10, 20, 30};
+              System.out.println(nums[0]);
+            answers:
+              - "10"
+          - id: arrays-intro-2
+            type: PREDICT
+            prompt: What does the program print?
+            explanation: |
+              There are three numbers inside the braces, so `length` equals 3. This is a field, not a method call: there are no parentheses after `length`.
+            code: |
+              int[] nums = {10, 20, 30};
+              System.out.println(nums.length);
+            answers:
+              - "3"
+          - id: arrays-intro-3
+            type: CHOICE
+            prompt: What is the index of the last element of array `a`, if it has at least one element?
+            explanation: |
+              Indexes run from 0 to `length - 1`. An index equal to `length` is already past the bound.
+            choices:
+              - id: a
+                text: a.length
+              - id: b
+                text: a.length - 1
+              - id: c
+                text: "0"
+              - id: d
+                text: "1"
+            correctId: b
+
+      - id: arrays-walk
+        title: Walking an array
+        theory: |
+          An array is read with a loop.
+
+          ```java
+          int[] nums = {1, 2, 3};
+          int s = 0;
+          for (int i = 0; i < nums.length; i++) {
+              s = s + nums[i];
+          }
+          ```
+
+          Write the condition as `i < nums.length`, not `i <= nums.length`. Otherwise the index goes past the bound on the last step.
+
+          If you do not need the index itself, the same walk is shorter:
+
+          ```java
+          for (int value : nums) {
+              s = s + value;
+          }
+          ```
+
+          That loop takes the values in order. To replace an element you need the index and the first form.
+        exercises:
+          - id: arrays-walk-1
+            type: PREDICT
+            prompt: What does the program print?
+            explanation: |
+              The loop adds 1, 2, and 3. The sum equals 6.
+            code: |
+              int[] nums = {1, 2, 3};
+              int s = 0;
+              for (int value : nums) {
+                  s = s + value;
+              }
+              System.out.println(s);
+            answers:
+              - "6"
+          - id: arrays-walk-2
+            type: CODE
+            prompt: |
+              The method `sum` returns the sum of the array’s elements. An empty array gives 0. `null` is not passed to the method.
+            explanation: |
+              Keep a local sum and add every element to it. A `for (int value : a)` loop is convenient.
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int sum(int[] a) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sum(new int[]{1, 2, 3}), 6, "{1, 2, 3}");
+                      jt.Check.eq(Solution.sum(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.sum(new int[]{-1, 5}), 4, "{-1, 5}");
+                      jt.Check.ok();
+                  }
+              }
+          - id: arrays-walk-3
+            type: CODE
+            prompt: |
+              The method `countPositive` counts how many numbers in the array are strictly greater than zero. Zero and negative numbers are not counted.
+            explanation: |
+              Keep a counter. Inside the loop, increase it by 1 when `value > 0`.
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static int countPositive(int[] a) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.countPositive(new int[]{1, -2, 3, 0}), 2, "{1, -2, 3, 0}");
+                      jt.Check.eq(Solution.countPositive(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.countPositive(new int[]{-5, -1}), 0, "только отрицательные");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: oop
+    title: Classes and objects
+    summary: A class as a blueprint, an object, fields, methods, and a constructor.
+    lessons:
+      - id: oop-class
+        title: Class and object
+        theory: |
+          A class describes how objects are built: what data they store and what they can do.
+
+          ```java
+          public class Counter {
+              private int value;
+
+              public void inc() {
+                  value = value + 1;
+              }
+
+              public int get() {
+                  return value;
+              }
+          }
+          ```
+
+          `Counter` is a blueprint. An object is created with `new`:
+
+          ```java
+          Counter c = new Counter();
+          c.inc();
+          ```
+
+          `value` is a field. Each object has its own. `private` hides the field from outside code: from the outside you call `c.inc()`, you do not write `c.value = 100`.
+
+          A new numeric field equals 0, a `boolean` equals `false`, and an object field equals `null`.
+
+          A public class lives in a file with the same name: the class `Counter` is in `Counter.java`.
+        exercises:
+          - id: oop-class-1
+            type: CHOICE
+            prompt: How is a class different from an object?
+            explanation: |
+              A class describes the structure. An object is a concrete instance created with `new`. There can be many such instances.
+            choices:
+              - id: a
+                text: A class is a concrete counter in memory, and an object is the description
+              - id: b
+                text: A class describes the structure, and an object is a concrete instance
+              - id: c
+                text: These are two names for the same thing
+              - id: d
+                text: A program always has exactly one object
+            correctId: b
+          - id: oop-class-2
+            type: PREDICT
+            prompt: |
+              What does the fragment print if `Counter` is built as in the lesson text?
+            explanation: |
+              A new counter equals 0. Two calls to `inc` raise it to 2.
+            code: |
+              Counter c = new Counter();
+              c.inc();
+              c.inc();
+              System.out.println(c.get());
+            answers:
+              - "2"
+          - id: oop-class-3
+            type: FILL
+            prompt: Create a new object of class `Counter` and store it in the variable `c`.
+            explanation: |
+              An object is created with the keyword `new` and parentheses: `Counter c = new Counter();`
+            template: "Counter c = ___;"
+            blanks:
+              - ["new Counter()"]
+
+      - id: oop-methods
+        title: Fields and methods
+        theory: |
+          An object’s method reads and changes the fields of that object. Inside the class you refer to a field by name.
+
+          ```java
+          public void inc() {
+              value = value + 1;
+          }
+          ```
+
+          The call `c.inc()` changes the field of `c` specifically. Another `Counter` object is not affected.
+
+          If a method does not look at fields and only computes an answer from its arguments, mark it `static` and call it through the class name: `Solution.hello("Аня")`.
+        exercises:
+          - id: oop-methods-1
+            type: CODE
+            prompt: |
+              Finish the class `Counter`. The field `value` is already declared. `inc` increases it by 1, and `get` returns the current value. Two different objects have independent values.
+            explanation: |
+              `inc` does `value = value + 1`, and `get` returns `value`. A new `int` field is already zero, so you do not need to set it to zero separately.
+            fileName: Counter.java
+            starter: |
+              public class Counter {
+                  private int value;
+
+                  public void inc() {
+                  }
+
+                  public int get() {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      Counter a = new Counter();
+                      jt.Check.eq(a.get(), 0, "новый счётчик");
+                      a.inc();
+                      a.inc();
+                      jt.Check.eq(a.get(), 2, "два вызова inc");
+                      Counter b = new Counter();
+                      b.inc();
+                      jt.Check.eq(b.get(), 1, "другой объект");
+                      jt.Check.eq(a.get(), 2, "первый объект не изменился");
+                      jt.Check.ok();
+                  }
+              }
+          - id: oop-methods-2
+            type: CODE
+            prompt: |
+              The method `hello` returns the string `Привет, ` immediately followed by the name. For the argument `Аня` the result is `Привет, Аня`.
+            explanation: |
+              Strings are joined with plus: `return "Привет, " + name;`
+            fileName: Solution.java
+            starter: |
+              public class Solution {
+                  public static String hello(String name) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.hello("Аня"), "Привет, Аня", "Аня");
+                      jt.Check.eq(Solution.hello("мир"), "Привет, мир", "мир");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: oop-ctor
+        title: Constructor
+        theory: |
+          A constructor sets the initial values of the fields. Its name matches the class name, and it has no return type.
+
+          ```java
+          public class Point {
+              private int x;
+              private int y;
+
+              public Point(int x, int y) {
+                  this.x = x;
+                  this.y = y;
+              }
+
+              public int sum() {
+                  return x + y;
+              }
+          }
+          ```
+
+          `this.x` is the object’s field, and `x` is the parameter. The assignment `x = x` does not change the field: the same parameter is on both sides.
+
+          If you write a constructor, Java does not add an empty constructor itself. A call `new Point()` with no arguments then will not compile.
+        exercises:
+          - id: oop-ctor-1
+            type: CHOICE
+            prompt: Why do you write `this.x = x` in a constructor?
+            explanation: |
+              The parameter and the field have the same name. `this.x` refers to the object’s field, and `x` without the prefix refers to the parameter. That stores the parameter in the object.
+            choices:
+              - id: a
+                text: To create a second object
+              - id: b
+                text: To store the parameter in the field with the same name
+              - id: c
+                text: To print x
+              - id: d
+                text: this is required in every assignment
+            correctId: b
+          - id: oop-ctor-2
+            type: CODE
+            prompt: |
+              Finish the constructor of class `Point`: it must remember the passed `x` and `y` in the fields. The method `sum` already returns the sum of the fields.
+            explanation: |
+              The constructor needs two lines: `this.x = x;` and `this.y = y;`. Without `this` the fields stay zero.
+            fileName: Point.java
+            starter: |
+              public class Point {
+                  private int x;
+                  private int y;
+
+                  public Point(int x, int y) {
+                  }
+
+                  public int sum() {
+                      return x + y;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Point(1, 2).sum(), 3, "(1, 2)");
+                      jt.Check.eq(new Point(-1, 4).sum(), 3, "(-1, 4)");
+                      jt.Check.eq(new Point(0, 0).sum(), 0, "(0, 0)");
+                      jt.Check.ok();
+                  }
+              }
+          - id: oop-ctor-3
+            type: CODE
+            prompt: |
+              The `Rectangle` constructor already remembers the width and the height. Write a method `area` that returns the area. The sides in the check are non-negative.
+            explanation: |
+              The area of a rectangle is the product of the sides: `return width * height;`
+            fileName: Rectangle.java
+            starter: |
+              public class Rectangle {
+                  private int width;
+                  private int height;
+
+                  public Rectangle(int width, int height) {
+                      this.width = width;
+                      this.height = height;
+                  }
+
+                  public int area() {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Rectangle(3, 4).area(), 12, "3 на 4");
+                      jt.Check.eq(new Rectangle(0, 5).area(), 0, "нулевая ширина");
+                      jt.Check.eq(new Rectangle(10, 10).area(), 100, "квадрат");
+                      jt.Check.ok();
+                  }
+              }

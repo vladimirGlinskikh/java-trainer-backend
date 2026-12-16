@@ -1,5 +1,6 @@
 package app.javatrainer.web;
 
+import app.javatrainer.i18n.Locales;
 import app.javatrainer.web.ApiModels.CourseCard;
 import app.javatrainer.web.ApiModels.CourseResponse;
 import app.javatrainer.web.ApiModels.LessonResponse;
@@ -27,48 +28,68 @@ public class CourseController {
     }
 
     @GetMapping("/courses")
-    public List<CourseCard> courses() {
-        return service.courses();
+    public List<CourseCard> courses(@RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
+        return service.courses(Locales.fromHeader(acceptLanguage));
     }
 
     @GetMapping("/courses/{id}")
-    public CourseResponse courseById(@PathVariable String id) {
-        return service.course(id);
+    public CourseResponse courseById(
+            @PathVariable String id,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage
+    ) {
+        return service.course(id, Locales.fromHeader(acceptLanguage));
     }
 
     @DeleteMapping("/courses/{id}/progress")
-    public void resetCourse(@PathVariable String id, @RequestHeader("X-Learner-Id") String learnerId) {
-        service.resetCourse(LearnerIds.require(learnerId), id);
+    public void resetCourse(
+            @PathVariable String id,
+            @RequestHeader("X-Learner-Id") String learnerId,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage
+    ) {
+        String language = Locales.fromHeader(acceptLanguage);
+        service.resetCourse(LearnerIds.require(learnerId, language), id);
     }
 
     @GetMapping("/course")
-    public CourseResponse course() {
-        return service.course();
+    public CourseResponse course(@RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
+        return service.course(Locales.fromHeader(acceptLanguage));
     }
 
     @GetMapping("/lessons/{id}")
     public LessonResponse lesson(
             @PathVariable String id,
-            @RequestHeader(value = "X-Learner-Id", required = false) String learnerId
+            @RequestHeader(value = "X-Learner-Id", required = false) String learnerId,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage
     ) {
-        return service.lesson(id, LearnerIds.optional(learnerId));
+        String language = Locales.fromHeader(acceptLanguage);
+        return service.lesson(id, LearnerIds.optional(learnerId, language), language);
     }
 
     @GetMapping("/progress")
-    public ProgressResponse progress(@RequestHeader("X-Learner-Id") String learnerId) {
-        return service.progress(LearnerIds.require(learnerId));
+    public ProgressResponse progress(
+            @RequestHeader("X-Learner-Id") String learnerId,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage
+    ) {
+        String language = Locales.fromHeader(acceptLanguage);
+        return service.progress(LearnerIds.require(learnerId, language));
     }
 
     @DeleteMapping("/progress")
-    public void reset(@RequestHeader("X-Learner-Id") String learnerId) {
-        service.reset(LearnerIds.require(learnerId));
+    public void reset(
+            @RequestHeader("X-Learner-Id") String learnerId,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage
+    ) {
+        String language = Locales.fromHeader(acceptLanguage);
+        service.reset(LearnerIds.require(learnerId, language));
     }
 
     @PostMapping("/submissions")
     public SubmitResponse submit(
             @RequestHeader("X-Learner-Id") String learnerId,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage,
             @RequestBody SubmitRequest request
     ) {
-        return service.submit(LearnerIds.require(learnerId), request);
+        String language = Locales.fromHeader(acceptLanguage);
+        return service.submit(LearnerIds.require(learnerId, language), request, language);
     }
 }

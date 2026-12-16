@@ -1,0 +1,1816 @@
+id: streams
+title: Data streams
+summary: "The java.util.stream pipeline from the Java 21 documentation: sources, intermediate and terminal operations, reduction, encounter order, and parallel mode. You need variables, methods, arrays, and classes from the course “From scratch to OOP”."
+level: After OOP
+accent: teal
+follows: From scratch to OOP
+startLabel: Start with the pipeline
+modules:
+  - id: stream-pipeline
+    title: The pipeline
+    summary: A stream does not store elements. A pipeline consists of a source, intermediate operations, and one terminal operation.
+    lessons:
+      - id: stream-intro
+        title: What a stream is
+        theory: |
+          A stream (`stream`) from the package `java.util.stream` describes a computation over a sequence of elements. It is not a collection and not a copy of an array.
+
+          The package documentation distinguishes a stream from a collection by five properties.
+
+          - A stream does not store elements. It carries them from a source through operations. The source may be an array, a collection, a generator function, or an I/O channel.
+          - An operation returns a result and does not change the source. Filtering builds a new stream; it does not remove elements from the array.
+          - Intermediate operations are lazy. Traversal of the source starts when a terminal operation runs.
+          - A stream may be infinite. A collection always has a finite size. The short-circuiting operations `limit` and `findFirst` can finish a computation even on an infinite source.
+          - Elements are read once. To walk the source again, open the stream again.
+
+          ```java
+          import java.util.stream.IntStream;
+
+          int sum = IntStream.rangeClosed(1, 4).sum();
+          ```
+
+          `rangeClosed(1, 4)` produces the numbers 1, 2, 3, and 4. `sum()` adds them. The result is 10.
+
+          Alongside the object stream `Stream` there are the primitive streams `IntStream`, `LongStream`, and `DoubleStream`. `IntStream` has `sum()`. `Stream<Integer>` does not: there the sum is computed by the reduction `reduce`.
+
+          The file needs an import. In the exercises where you write your own method, the import is already in the starter.
+        exercises:
+          - id: stream-intro-1
+            type: CHOICE
+            prompt: What is a stream in the package `java.util.stream`?
+            explanation: |
+              A stream carries the elements of a source through a pipeline. It does not store the elements itself. The result appears at a terminal operation, for example at `sum()`.
+            choices:
+              - id: a
+                text: A collection that already holds a copy of the elements
+              - id: b
+                text: A computation pipeline from a source to a terminal operation
+              - id: c
+                text: A loop that changes the original array as it runs
+              - id: d
+                text: A list that can be read again from the same variable
+            correctId: b
+          - id: stream-intro-2
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `rangeClosed(1, 4)` includes both bounds. The sum `1 + 2 + 3 + 4` is 10.
+            code: |
+              int sum = IntStream.rangeClosed(1, 4).sum();
+              System.out.println(sum);
+            answers:
+              - "10"
+          - id: stream-intro-3
+            type: CHOICE
+            prompt: Which property of a stream is stated directly in the package documentation?
+            explanation: |
+              A stream is consumed once. A second pass starts a new stream from the same source. A stream is not a store of elements.
+            choices:
+              - id: a
+                text: Elements of one stream are read once
+              - id: b
+                text: A stream always stores a copy of the source
+              - id: c
+                text: An intermediate operation immediately walks the whole source
+              - id: d
+                text: A terminal operation appends elements to the original array
+            correctId: a
+          - id: stream-intro-4
+            type: FILL
+            prompt: Finish the call that adds the numbers 1, 2, and 3.
+            explanation: |
+              `sum()` is a terminal operation of `IntStream`. It starts the pass and returns the sum. For an empty stream the sum is 0.
+            template: "int sum = IntStream.rangeClosed(1, 3).___;"
+            blanks:
+              - ["sum()"]
+
+      - id: stream-source
+        title: Sources
+        theory: |
+          A pipeline has a source. After it come zero or more intermediate operations and exactly one terminal operation.
+
+          Integers are usually taken like this.
+
+          `IntStream.range(1, 4)` produces 1, 2, and 3. The right bound is not included in the range.
+
+          `IntStream.rangeClosed(1, 4)` produces 1, 2, 3, and 4. If the left bound is greater than the right, both methods produce an empty stream, and `sum()` on it is 0.
+
+          `IntStream.of(2, 4, 6)` takes the listed numbers. An `int[]` array is opened with `Arrays.stream(values)`. That stream has `sum()` and `count()`.
+
+          `Stream.of("а", "б")` builds a stream of strings. The same method can take a `String[]` array: the array elements become stream elements, because the parameter is declared as a variable number of arguments.
+
+          That does not work with an `int[]` array. `Stream.of(nums)` sees one object — the array itself. `Arrays.stream(nums)` is what takes the numbers out of it.
+
+          `Stream.empty()` contains no elements. `Stream.ofNullable(value)` produces one element, and for `null` an empty stream.
+
+          A collection is opened with `stream()`. A fixed list of two strings is written as `List.of("раз", "два")`. The call `list.stream()` is an ordinary source from the package documentation. Streams can also come from a file and from a generator. In this course the sources are the `Stream` and `IntStream` factories, arrays, and lists.
+
+          `count()` returns `long`. When printed, three elements look like `3`.
+        exercises:
+          - id: stream-source-1
+            type: PREDICT
+            prompt: What does this fragment print? The right bound of `range` is not part of the set.
+            explanation: |
+              `range(1, 4)` contains 1, 2, and 3. `count()` is 3.
+            code: |
+              System.out.println(IntStream.range(1, 4).count());
+            answers:
+              - "3"
+          - id: stream-source-2
+            type: CHOICE
+            prompt: How many numbers are in `IntStream.range(1, 5)`?
+            explanation: |
+              `range` does not include the right end. The stream contains 1, 2, 3, and 4. The number 5 comes from `rangeClosed(1, 5)`.
+            choices:
+              - id: a
+                text: "5"
+              - id: b
+                text: "4"
+              - id: c
+                text: "1"
+              - id: d
+                text: "0"
+            correctId: b
+          - id: stream-source-3
+            type: PREDICT
+            prompt: What does this fragment print? `nums` has type `int[]`.
+            explanation: |
+              For an `int[]`, `Stream.of` receives one argument — the whole array. The stream contains one element. `Arrays.stream(nums)` would open the numbers 1, 2, and 3, and `count()` would be 3.
+            code: |
+              int[] nums = {1, 2, 3};
+              System.out.println(Stream.of(nums).count());
+            answers:
+              - "1"
+          - id: stream-source-4
+            type: CODE
+            prompt: |
+              The method `sumClosed` returns the sum of the integers from `from` through `to`, inclusive. For `1` and `3` that is `6`. If the bounds are equal, the result is that number. If `from` is greater than `to`, the range is empty and the result is `0`.
+            explanation: |
+              `IntStream.rangeClosed(from, to)` includes both bounds. When `from > to` the stream is empty. `sum()` adds the elements, and the sum of an empty stream is 0.
+            fileName: Solution.java
+            starter: |
+              import java.util.stream.IntStream;
+
+              public class Solution {
+                  public static int sumClosed(int from, int to) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumClosed(1, 3), 6, "1..3");
+                      jt.Check.eq(Solution.sumClosed(0, 0), 0, "ноль");
+                      jt.Check.eq(Solution.sumClosed(2, 2), 2, "одна граница");
+                      jt.Check.eq(Solution.sumClosed(-1, 1), 0, "-1..1");
+                      jt.Check.eq(Solution.sumClosed(3, 1), 0, "пустой диапазон");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-stages
+        title: Two phases of a pipeline
+        theory: |
+          Operations are divided into intermediate and terminal.
+
+          An intermediate operation returns a new stream. It is always lazy. A call to `filter` does not select anything by itself: it remembers the condition. Traversal of the source starts in the terminal operation.
+
+          A terminal operation produces a result or a side effect. `sum()`, `count()`, `reduce`, and `collect` are terminal. After it, the pipeline is consumed. The specification allows an implementation to throw `IllegalStateException` if the same stream is used again. A new pass starts from the source.
+
+          Almost all terminal operations are eager: they run the traversal to the end before returning control. The exceptions are `iterator()` and `spliterator()`. They are an escape hatch for when the ready-made operations are not enough. This course does not need them.
+
+          Laziness lets the steps be fused into one pass and skip elements that are not needed. A search for the first long string does not have to read the tail of the source.
+
+          The order of the steps is part of the meaning of the pipeline. Each step sees what the previous step left.
+
+          ```java
+          int result = IntStream.of(1, 2, 3)
+                  .map(n -> n * 10)
+                  .filter(n -> n > 15)
+                  .sum();
+          ```
+
+          First the numbers become 10, 20, and 30. The condition `n > 15` keeps 20 and 30. The sum is 50. If `filter(n -> n > 15)` is placed before `map`, the original 1, 2, and 3 are all rejected, and the sum is 0.
+        exercises:
+          - id: stream-stages-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `map` multiplies the numbers before the filter. 20 and 30 remain. The sum is 50.
+            code: |
+              int result = IntStream.of(1, 2, 3)
+                      .map(n -> n * 10)
+                      .filter(n -> n > 15)
+                      .sum();
+              System.out.println(result);
+            answers:
+              - "50"
+          - id: stream-stages-2
+            type: CHOICE
+            prompt: When does traversal of the source start?
+            explanation: |
+              Intermediate operations only build the pipeline. The terminal operation starts the traversal. Until then, elements are not read.
+            choices:
+              - id: a
+                text: When filter or map is called
+              - id: b
+                text: When the terminal operation runs
+              - id: c
+                text: Immediately when IntStream.of is called
+              - id: d
+                text: Every time the stream is assigned to a variable
+            correctId: b
+          - id: stream-stages-3
+            type: CHOICE
+            prompt: What does the specification say about a second terminal operation on the same stream?
+            explanation: |
+              After a terminal operation the pipeline is consumed. For the same elements, obtain the stream from the source again. An implementation may throw `IllegalStateException` if it notices the reuse.
+            choices:
+              - id: a
+                text: The stream is already consumed, and a new pass starts from the source
+              - id: b
+                text: sum can be called on the same variable any number of times
+              - id: c
+                text: The second operation returns 0 and does not throw an exception by contract
+              - id: d
+                text: Intermediate operations repeat the pass by themselves
+            correctId: a
+          - id: stream-stages-4
+            type: FILL
+            prompt: Put the terminal operation that returns the number of elements after the filter.
+            explanation: |
+              `count()` is terminal. It starts the pipeline and returns `long`.
+            template: "long count = IntStream.of(1, 2, 3).filter(n -> n > 1).___;"
+            blanks:
+              - ["count()"]
+
+      - id: stream-lambda
+        title: A lambda and a method reference
+        theory: |
+          The argument of `filter`, `map`, and `reduce` is a behavioral parameter. In the documentation it is an object of a functional interface. In practice it is written as a lambda or a method reference.
+
+          ```java
+          IntStream.of(1, 2, 3, 4)
+                  .filter(n -> n % 2 == 0)
+                  .sum();
+          ```
+
+          The parameter is to the left of `->`. To the right is the expression that counts as the body. The name `n` is local: it lives only inside the lambda.
+
+          If one expression is not enough for the body, write a block with braces and `return`. An expression is enough for a filter condition.
+
+          A method reference calls a method that already exists and does not write the parameter again.
+
+          ```java
+          Stream.of("а", "бб").mapToInt(String::length).sum();
+          ```
+
+          `String::length` is the same step as `s -> s.length()`. `Integer::sum` is the same step as `(a, b) -> a + b`.
+
+          A lambda has a role, and the operation shows it.
+
+          - `filter`, `anyMatch`, and `allMatch` expect a test: an element produces a `boolean`.
+          - `map` and `mapToInt` expect a transformation of an element into a new value.
+          - `forEach` expects an action on an element.
+          - `reduce` with two arguments expects a function that combines two values into one.
+
+          The specification asks that such a parameter not change the stream source and not depend on state that itself changes during the pass. Otherwise the result, especially in parallel mode, becomes undefined. Separate lessons at the end of the course cover that.
+        exercises:
+          - id: stream-lambda-1
+            type: CHOICE
+            prompt: What does the expression `n -> n % 2 == 0` do in a call to `filter`?
+            explanation: |
+              It is a behavioral parameter. For each element the expression produces a `boolean`. `filter` remembers it and applies it during the terminal operation.
+            choices:
+              - id: a
+                text: Declares a class method named n
+              - id: b
+                text: Describes a test of one element
+              - id: c
+                text: Immediately prints every even number
+              - id: d
+                text: Creates an array of the even numbers
+            correctId: b
+          - id: stream-lambda-2
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `String::length` takes the length of each string. The lengths are 1 and 2. The sum is 3.
+            code: |
+              int sum = Stream.of("а", "бб").mapToInt(String::length).sum();
+              System.out.println(sum);
+            answers:
+              - "3"
+          - id: stream-lambda-3
+            type: FILL
+            prompt: Write a reference to the method `length` of the class `String`.
+            explanation: |
+              The type is to the left of `::`, and the method name is to the right. A lambda parameter is not needed in this form.
+            template: "Stream.of(\"а\", \"бб\").mapToInt(___).sum()"
+            blanks:
+              - ["String::length"]
+          - id: stream-lambda-4
+            type: CHOICE
+            prompt: Which expression means the same transformation as `s -> s.trim()`?
+            explanation: |
+              `String::trim` is a method reference. For each string, `trim` is called and the spaces at the edges are removed.
+            choices:
+              - id: a
+                text: String::trim
+              - id: b
+                text: trim::String
+              - id: c
+                text: s.trim
+              - id: d
+                text: String.trim()
+            correctId: a
+
+  - id: stream-intermediate
+    title: Intermediate operations
+    summary: "filter and map process an element independently of its neighbors. distinct, sorted, limit, and skip remember what has already been seen."
+    lessons:
+      - id: stream-filter
+        title: filter
+        theory: |
+          `filter` is a stateless intermediate operation. For a new element it does not need to remember the previous ones. It keeps those elements for which the test returned `true`.
+
+          ```java
+          int sum = IntStream.of(1, 2, 3, 4)
+                  .filter(n -> n % 2 == 0)
+                  .sum();
+          ```
+
+          The even numbers here are 2 and 4. The sum is 6. Zero is even too: the remainder of division by 2 is 0. The original set from `of` is not changed by the filter.
+
+          Put `filter` earlier in the pipeline than a heavy step when the selection can be decided from the element itself. A rejected element does not go further.
+
+          The test must not interfere with the source. A lambda that adds an element to the same list during filtering breaks the non-interference rule.
+        exercises:
+          - id: stream-filter-1
+            type: CHOICE
+            prompt: Which elements does `filter` pass further along the pipeline?
+            explanation: |
+              The test is called for the elements during the terminal operation. Only those for which it returned `true` go further.
+            choices:
+              - id: a
+                text: All elements, each replaced by a new value
+              - id: b
+                text: Only those for which the test returned true
+              - id: c
+                text: Only the first element
+              - id: d
+                text: The elements in reverse order
+            correctId: b
+          - id: stream-filter-2
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              The even numbers are 2 and 4. Their sum is 6.
+            code: |
+              int sum = IntStream.of(1, 2, 3, 4)
+                      .filter(n -> n % 2 == 0)
+                      .sum();
+              System.out.println(sum);
+            answers:
+              - "6"
+          - id: stream-filter-3
+            type: FILL
+            prompt: Keep only the numbers that are strictly greater than zero.
+            explanation: |
+              The comparison `n > 0` rejects zero and the negative numbers. Zero does not satisfy the condition.
+            template: "IntStream.of(-1, 2, 0).filter(n -> n > ___).sum()"
+            blanks:
+              - ["0"]
+          - id: stream-filter-4
+            type: CODE
+            prompt: |
+              The method `countEven` returns how many even numbers are in the array. Zero and negative even numbers count too: their remainder on division by 2 is 0. For `{-2, -1, 0}` the result is `2`. An empty array gives `0`.
+            explanation: |
+              `Arrays.stream(values)` opens an `int[]`. `filter(n -> n % 2 == 0)` keeps the even numbers. `count()` returns `long`.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static long countEven(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.countEven(new int[]{-2, -1, 0}), 2L, "ноль и минус");
+                      jt.Check.eq(Solution.countEven(new int[]{1, 2, 2, 3}), 2L, "два чётных");
+                      jt.Check.eq(Solution.countEven(new int[]{}), 0L, "пустой");
+                      jt.Check.eq(Solution.countEven(new int[]{1, 3}), 0L, "только нечётные");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-map
+        title: map
+        theory: |
+          `map` is stateless too. It produces a new value from each element and keeps the number of elements. `filter` decides whether an element goes further. `map` does not drop an element.
+
+          ```java
+          int sum = IntStream.of(1, 2, 3)
+                  .map(n -> n * 10)
+                  .sum();
+          ```
+
+          The numbers become 10, 20, and 30. The sum is 60.
+
+          An object stream and a primitive stream are different types. `map` on `Stream<String>` returns a `Stream` again. To get an `IntStream` and call `sum()`, you need `mapToInt`.
+
+          ```java
+          int sum = Stream.of("а", "бб", "в")
+                  .mapToInt(String::length)
+                  .sum();
+          ```
+
+          The lengths are 1, 2, and 1. The sum is 4. The reverse conversion is `boxed()`: an `IntStream` becomes a `Stream<Integer>`. Methods that exist only on the object stream need that, for example `collect`.
+
+          `mapToLong` and `mapToDouble` are built the same way. `DoubleStream` has no `range`: a fractional range is not defined in the package.
+        exercises:
+          - id: stream-map-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `map` multiplies each number by 10. The sum `10 + 20 + 30` is 60. There are still three elements.
+            code: |
+              int sum = IntStream.of(1, 2, 3)
+                      .map(n -> n * 10)
+                      .sum();
+              System.out.println(sum);
+            answers:
+              - "60"
+          - id: stream-map-2
+            type: CHOICE
+            prompt: How does `map` differ from `filter`?
+            explanation: |
+              `map` builds a new value from each element and keeps their number. `filter` decides whether an element continues or not.
+            choices:
+              - id: a
+                text: map keeps some of the elements, filter changes each one
+              - id: b
+                text: map produces a new value from the old one and keeps the number of elements
+              - id: c
+                text: These are two spellings of one operation
+              - id: d
+                text: map works only with strings
+            correctId: b
+          - id: stream-map-3
+            type: FILL
+            prompt: Turn the stream of strings into a stream of lengths.
+            explanation: |
+              `mapToInt` returns an `IntStream`. The reference `String::length` takes the length of a string. After that you can call `sum()`.
+            template: "Stream.of(\"а\", \"бб\").___(String::length).sum()"
+            blanks:
+              - ["mapToInt"]
+          - id: stream-map-4
+            type: CODE
+            prompt: |
+              The method `sumDoubled` doubles each number of the array and returns the sum. For `{1, 2, 3}` the result is `12`. An empty array gives `0`.
+            explanation: |
+              `Arrays.stream(values)` opens the array. `map(n -> n * 2)` doubles an element. `sum()` adds the result.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumDoubled(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumDoubled(new int[]{1, 2, 3}), 12, "{1, 2, 3}");
+                      jt.Check.eq(Solution.sumDoubled(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.sumDoubled(new int[]{-1, 4}), 6, "{-1, 4}");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-flatmap
+        title: flatMap
+        theory: |
+          `map` replaces an element with one value. `flatMap` replaces an element with a stream and then removes one level of nesting. In the documentation this is a one-to-many transformation.
+
+          ```java
+          String text = Stream.of(List.of("а", "б"), List.of(), List.of("в"))
+                  .flatMap(List::stream)
+                  .collect(Collectors.joining());
+          ```
+
+          Three lists become one stream of the letters `а`, `б`, and `в`. An empty inner stream adds no elements. Joining produces `абв`.
+
+          The lambda must return a stream. An empty source inside is written as `Stream.empty()`, not as `null`: `null` causes an exception during the pass.
+
+          There is a primitive variant for an array of arrays.
+
+          ```java
+          int sum = Arrays.stream(rows).flatMapToInt(Arrays::stream).sum();
+          ```
+
+          When `rows` is an `int[][]`, `Arrays.stream(rows)` produces a stream of `int[]` arrays. `flatMapToInt(Arrays::stream)` opens each of them into numbers. `map` here would leave a stream of arrays, and `sum()` over the numbers would be unavailable.
+
+          If replacing an element means a small number of new values, Java 16 also added `mapMulti`. For this course `flatMap` is enough: it shows directly that the lambda's result is a stream.
+        exercises:
+          - id: stream-flatmap-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `flatMap` opens each list into elements. An empty list adds nothing. `joining()` with no delimiter concatenates `а`, `б`, and `в` into `абв`.
+            code: |
+              String text = Stream.of(List.of("а", "б"), List.of(), List.of("в"))
+                      .flatMap(List::stream)
+                      .collect(Collectors.joining());
+              System.out.println(text);
+            answers:
+              - "абв"
+          - id: stream-flatmap-2
+            type: CHOICE
+            prompt: What must the lambda in `flatMap` return?
+            explanation: |
+              `flatMap` expects a stream for each element and joins those streams into one. `map` would expect one value. `null` is not a substitute for a stream.
+            choices:
+              - id: a
+                text: One new value of the same type
+              - id: b
+                text: A stream of elements, possibly empty
+              - id: c
+                text: A boolean, as in filter
+              - id: d
+                text: "null, if there are no elements"
+            correctId: b
+          - id: stream-flatmap-3
+            type: CODE
+            prompt: |
+              The method `sumAll` returns the sum of every number in an array of arrays. For `{{1, 2}, {3}, {}}` the result is `6`. An empty outer array gives `0`.
+            explanation: |
+              `Arrays.stream(rows)` opens the outer array. `flatMapToInt(Arrays::stream)` opens each `int[]` into numbers. `sum()` adds the stream once it is flat.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumAll(int[][] rows) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumAll(new int[][]{{1, 2}, {3}, {}}), 6, "три ряда");
+                      jt.Check.eq(Solution.sumAll(new int[][]{}), 0, "пусто снаружи");
+                      jt.Check.eq(Solution.sumAll(new int[][]{{-1, 4}}), 3, "один ряд");
+                      jt.Check.eq(Solution.sumAll(new int[][]{{}, {}}), 0, "пустые ряды");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-state
+        title: distinct and sorted
+        theory: |
+          `distinct` and `sorted` are stateful intermediate operations. The current element is not enough for them.
+
+          `distinct` remembers which values have already passed. On an ordered stream the first occurrence of each value remains; comparison uses `equals`. A later duplicate in the stream is dropped.
+
+          ```java
+          long count = Stream.of("а", "б", "а").distinct().count();
+          ```
+
+          `а` and `б` remain. The result is 2.
+
+          `sorted()` with no argument places the elements in natural order. Strings are compared by Unicode characters. For Russian letters that is alphabetical order. Numbers go in ascending order.
+
+          `sorted` cannot emit the first result until it has seen every element: the last element in the source may turn out to be the first in the answer. So sorting looks at the whole source, unless the pipeline stopped earlier for another reason. That is the cost of a stateful operation. `filter` and `map` work differently: an element is processed independently of its neighbors.
+
+          A custom order is set with a comparator. `Comparator.comparingInt(String::length)` sorts strings by length, shorter ones before longer ones.
+
+          ```java
+          Stream.of("бб", "а").sorted(Comparator.comparingInt(String::length))
+          ```
+
+          `а` comes first, then `бб`.
+        exercises:
+          - id: stream-state-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `distinct` keeps the first `а` and `б`. The repeated `а` is dropped. There are two elements.
+            code: |
+              long count = Stream.of("а", "б", "а").distinct().count();
+              System.out.println(count);
+            answers:
+              - "2"
+          - id: stream-state-2
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `sorted()` places the letters in natural order: `а`, `б`, `в`. `joining()` with no delimiter concatenates them into `абв`.
+            code: |
+              String text = Stream.of("б", "а", "в")
+                      .sorted()
+                      .collect(Collectors.joining());
+              System.out.println(text);
+            answers:
+              - "абв"
+          - id: stream-state-3
+            type: CHOICE
+            prompt: Why is `sorted` classified as a stateful operation?
+            explanation: |
+              An element's place in the answer depends on the other elements. Until the source has been seen, the first result of the sort is unknown. `map` processes an element separately from its neighbors.
+            choices:
+              - id: a
+                text: It needs to see the other elements in order to place the current one
+              - id: b
+                text: It changes the original array
+              - id: c
+                text: It starts the terminal operation by itself
+              - id: d
+                text: It works only in parallel mode
+            correctId: a
+          - id: stream-state-4
+            type: CODE
+            prompt: |
+              The method `joinSorted` sorts the words in natural order and joins them with a comma and a space. For `{"б", "а"}` the result is `а, б`. An empty array gives an empty string. A single word is returned as it is.
+            explanation: |
+              `sorted()` with no comparator uses the natural order of strings. `Collectors.joining(", ")` puts a delimiter between elements and does not put one after the last.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+              import java.util.stream.Collectors;
+
+              public class Solution {
+                  public static String joinSorted(String[] words) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.joinSorted(new String[]{"б", "а"}), "а, б", "две буквы");
+                      jt.Check.eq(Solution.joinSorted(new String[]{"а"}), "а", "одно слово");
+                      jt.Check.eq(Solution.joinSorted(new String[]{}), "", "пусто");
+                      jt.Check.eq(Solution.joinSorted(new String[]{"я", "а", "м"}), "а, м, я", "три слова");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-limit
+        title: limit and skip
+        theory: |
+          `limit(n)` passes on at most `n` elements in encounter order and then stops asking the source for more. It is a stateful intermediate operation and, at the same time, short-circuiting: on an infinite stream it can produce a finite result.
+
+          `skip(n)` drops the first `n` elements of the encounter order. If there are fewer elements, the output is an empty stream. `skip` is stateful too, but the documentation does not treat it as short-circuiting: to drop the beginning, the stream has to read that beginning, and the tail may be infinite.
+
+          Both methods look at the stream that already exists by the time they appear in the chain.
+
+          ```java
+          int sum = IntStream.of(1, 3, 2, 4)
+                  .filter(n -> n % 2 == 0)
+                  .limit(2)
+                  .sum();
+          ```
+
+          First the even numbers 2 and 4 remain. `limit(2)` takes both. The sum is 6.
+
+          If the steps are swapped, the meaning changes. `limit(2)` on `1, 3, 2, 4` keeps 1 and 3. Both are odd, the filter drops them, and the sum is 0.
+
+          `limit(0)` produces an empty stream. If there are fewer elements than `limit` asks for, everything that is there comes out.
+        exercises:
+          - id: stream-limit-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              The filter keeps 2 and 4. `limit(2)` takes both. The sum is 6.
+            code: |
+              int sum = IntStream.of(1, 3, 2, 4)
+                      .filter(n -> n % 2 == 0)
+                      .limit(2)
+                      .sum();
+              System.out.println(sum);
+            answers:
+              - "6"
+          - id: stream-limit-2
+            type: PREDICT
+            prompt: What does this fragment print? `skip` drops elements from the start of the stream.
+            explanation: |
+              `rangeClosed(1, 5)` is 1, 2, 3, 4, 5. `skip(3)` drops 1, 2, and 3. The sum of the remaining 4 and 5 is 9.
+            code: |
+              int sum = IntStream.rangeClosed(1, 5).skip(3).sum();
+              System.out.println(sum);
+            answers:
+              - "9"
+          - id: stream-limit-3
+            type: CHOICE
+            prompt: Which intermediate operation is short-circuiting?
+            explanation: |
+              `limit(n)` can turn an infinite stream into a finite one. `sorted` waits for elements in order to build an order. `skip` drops the beginning, but does not cut off the tail by itself.
+            choices:
+              - id: a
+                text: limit
+              - id: b
+                text: sorted
+              - id: c
+                text: map
+              - id: d
+                text: skip
+            correctId: a
+          - id: stream-limit-4
+            type: CODE
+            prompt: |
+              The method `sumFirst` returns the sum of the first `n` elements of the array in their original order. If there are fewer numbers than `n`, all of them are added. For `{1, 2, 3, 4}` and `n = 2` the result is `3`. For `n = 0` the result is `0`. In the checks, `n` is never negative.
+            explanation: |
+              `limit(n)` takes at most the first `n` elements of the encounter order. `sum()` adds what remains. For an array, encounter order matches index order.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumFirst(int[] values, int n) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumFirst(new int[]{1, 2, 3, 4}, 2), 3, "первые два");
+                      jt.Check.eq(Solution.sumFirst(new int[]{1, 2}, 10), 3, "короче лимита");
+                      jt.Check.eq(Solution.sumFirst(new int[]{}, 3), 0, "пустой");
+                      jt.Check.eq(Solution.sumFirst(new int[]{5, 6}, 0), 0, "ноль элементов");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-while
+        title: takeWhile and dropWhile
+        theory: |
+          `takeWhile` and `dropWhile` appeared in Java 9. Both are intermediate. On an ordered stream they look at a contiguous prefix, not at every matching element.
+
+          For an ordered stream, `takeWhile` yields the longest prefix in which every element passes the test. At the first element that fails, the request to the source stops. The tail after it does not enter the stream, even if matching elements appear there again.
+
+          ```java
+          int sum = IntStream.of(1, 2, 5, 1).takeWhile(n -> n < 4).sum();
+          ```
+
+          The prefix is 1 and 2. The number 5 fails the test, so the following 1 is no longer read as part of the result. The sum is 3. `filter(n -> n < 4)` on the same numbers would give 1, 2, and 1, and the sum would be 4.
+
+          On an ordered stream, `dropWhile` drops that prefix and yields the whole tail, with no further test.
+
+          ```java
+          int sum = IntStream.of(1, 2, 5, 1).dropWhile(n -> n < 4).sum();
+          ```
+
+          1 and 2 are dropped. 5 and 1 remain. The sum is 6.
+
+          For a stream with no encounter order the contract is weaker. `takeWhile` may return some subset of the matching elements, rather than a contiguous prefix. The sources in this course — `Stream.of`, arrays, and `List` — are ordered, so the prefix rule applies.
+
+          `takeWhile` is short-circuiting: on an infinite ordered stream it stops if the test eventually returns `false`.
+        exercises:
+          - id: stream-while-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              On an ordered stream, `takeWhile` takes the prefix. 1 and 2 are less than 4; 5 is not. The trailing 1 is not part of the sum. The result is 3.
+            code: |
+              int sum = IntStream.of(1, 2, 5, 1).takeWhile(n -> n < 4).sum();
+              System.out.println(sum);
+            answers:
+              - "3"
+          - id: stream-while-2
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `dropWhile` removes the same prefix, 1 and 2. The sum keeps 5 and 1. The result is 6.
+            code: |
+              int sum = IntStream.of(1, 2, 5, 1).dropWhile(n -> n < 4).sum();
+              System.out.println(sum);
+            answers:
+              - "6"
+          - id: stream-while-3
+            type: CHOICE
+            prompt: How does `takeWhile(n -> n < 4)` differ from `filter(n -> n < 4)` on the ordered stream `1, 2, 5, 1`?
+            explanation: |
+              `takeWhile` stops at the first number that is not less than 4. The one after the five does not enter the result. `filter` would test every number and would keep both ones.
+            choices:
+              - id: a
+                text: takeWhile takes only the contiguous prefix and stops at five
+              - id: b
+                text: takeWhile and filter keep the same numbers
+              - id: c
+                text: takeWhile sorts the numbers before selecting
+              - id: d
+                text: filter stops at the first element that does not match
+            correctId: a
+          - id: stream-while-4
+            type: CODE
+            prompt: |
+              The method `sumWhilePositive` sums the contiguous beginning of the array while the numbers are strictly greater than zero. Zero and a negative number stop the selection. The tail after the stop is not part of the sum, even if positive numbers appear there again. For `{1, 2, -1, 4}` the result is `3`. For `{1, 0, 2}` the result is `1`. An empty array, and an array that does not start with a positive number, give `0`.
+            explanation: |
+              An array has an encounter order, so `takeWhile(n -> n > 0)` takes exactly the prefix. `filter` does not fit here: it would also take the positive numbers after the gap.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumWhilePositive(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumWhilePositive(new int[]{1, 2, -1, 4}), 3, "разрыв");
+                      jt.Check.eq(Solution.sumWhilePositive(new int[]{1, 0, 2}), 1, "ноль");
+                      jt.Check.eq(Solution.sumWhilePositive(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.sumWhilePositive(new int[]{-1, 5}), 0, "начало");
+                      jt.Check.eq(Solution.sumWhilePositive(new int[]{5}), 5, "одно число");
+                      jt.Check.ok();
+                  }
+              }
+  - id: stream-terminal
+    title: Terminal operations
+    summary: A terminal operation starts the traversal. A reduction folds the elements into one result, and collect gathers them into a container.
+    lessons:
+      - id: stream-finish
+        title: count, sum, min, and max
+        theory: |
+          `count`, `sum`, `min`, `max`, and `average` are ready-made reductions. They are terminal.
+
+          `count()` returns `long` on both `Stream` and `IntStream`.
+
+          `sum()` exists on the primitive streams. For `IntStream` the result has type `int`. An empty stream gives 0: that is the identity value of addition.
+
+          `min()` and `max()` return not the number itself, but an `OptionalInt`. An empty stream has no minimum, and the container is empty. The number is taken out with `orElse`.
+
+          ```java
+          int least = IntStream.of(4, 1, 9).min().orElse(0);
+          ```
+
+          The minimum is 1. On an empty stream, `orElse(0)` substitutes 0. A negative minimum is kept: the fallback value is needed only for an empty container.
+
+          `average()` returns an `OptionalDouble`. For the numbers 1 and 2 the average is `1.5`. On an empty stream, `orElse(0)` prints as `0.0`, because the result is fractional.
+
+          `summaryStatistics()` gives the whole summary in one pass. For `IntStream.of(1, 2, 3, 4)` the count is 4, the sum is 10, the minimum is 1, the maximum is 4, and the average is 2.5. That is one `IntSummaryStatistics` object, not five separate passes.
+        exercises:
+          - id: stream-finish-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              The numbers greater than 2 are 3 and 4. `count()` is 2. When printed, a `long` looks like `2`.
+            code: |
+              long count = IntStream.of(1, 2, 3, 4)
+                      .filter(n -> n > 2)
+                      .count();
+              System.out.println(count);
+            answers:
+              - "2"
+          - id: stream-finish-2
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              The maximum of the numbers `-4` and `-1` is `-1`. The stream is not empty, so `orElse(0)` does not substitute the fallback zero.
+            code: |
+              int value = IntStream.of(-4, -1).max().orElse(0);
+              System.out.println(value);
+            answers:
+              - "-1"
+          - id: stream-finish-3
+            type: FILL
+            prompt: Get the minimum of the stream. If there are no numbers, the method must return 0.
+            explanation: |
+              `min()` returns an `OptionalInt`. `orElse(0)` substitutes zero only for an empty container. For the stream `4, 1, 9` the result is 1.
+            template: "IntStream.of(4, 1, 9).min().___(0)"
+            blanks:
+              - ["orElse"]
+          - id: stream-finish-4
+            type: CODE
+            prompt: |
+              The method `maxOrZero` returns the greatest number in the array. An empty array has no greatest number: return `0`. For `{-4, -1}` the result is `-1`. Zero is substituted only when there are no numbers.
+            explanation: |
+              `Arrays.stream(values).max()` finds the maximum and returns an `OptionalInt`. `orElse(0)` applies on an empty stream. A negative maximum stays negative.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int maxOrZero(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.maxOrZero(new int[]{1, 9, 3}), 9, "{1, 9, 3}");
+                      jt.Check.eq(Solution.maxOrZero(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.maxOrZero(new int[]{-4, -1}), -1, "отрицательные");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-match
+        title: anyMatch, allMatch, noneMatch
+        theory: |
+          `anyMatch`, `allMatch`, and `noneMatch` are short-circuiting terminal operations. They return `boolean` and may stop as soon as the answer is already known.
+
+          `anyMatch` is `true` if at least one element passes the test. On an empty stream the result is `false`: there is no matching element.
+
+          `allMatch` is `true` if every element passes the test. On an empty stream the result is also `true`, and the test is not called. In the documentation this is vacuous truth: there is no element that violates it. Even `allMatch(n -> false)` on an empty `IntStream` is `true`.
+
+          `noneMatch` is `true` if no element passes the test. An empty stream gives `true` as well.
+
+          Short-circuiting shows up on an ordinary stream. For the numbers 1, 2, and 3, `allMatch(n -> n < 2)` gets `false` already at 2 and does not have to look at 3.
+
+          These operations do not return the element itself. To get the first match, use `findFirst`.
+        exercises:
+          - id: stream-match-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              Every number among 1, 2, and 3 is at most 3. `anyMatch` looks for at least one number strictly greater than 3. There is none, so the result is `false`.
+            code: |
+              boolean found = IntStream.of(1, 2, 3).anyMatch(n -> n > 3);
+              System.out.println(found);
+            answers:
+              - "false"
+          - id: stream-match-2
+            type: PREDICT
+            prompt: What does this fragment print? The stream is empty.
+            explanation: |
+              On an empty stream, `allMatch` returns `true` and does not call the test. That is what the method documentation says. On an empty stream the body of the lambda does not matter.
+            code: |
+              boolean ok = IntStream.empty().allMatch(n -> false);
+              System.out.println(ok);
+            answers:
+              - "true"
+          - id: stream-match-3
+            type: CHOICE
+            prompt: What result does `noneMatch` give on an empty stream?
+            explanation: |
+              An empty stream has nothing to match against the test. `noneMatch` returns `true`, `anyMatch` returns `false`, and `allMatch` returns `true`.
+            choices:
+              - id: a
+                text: "true"
+              - id: b
+                text: "false"
+              - id: c
+                text: An exception, because there are no elements
+              - id: d
+                text: "null"
+            correctId: a
+          - id: stream-match-4
+            type: CODE
+            prompt: |
+              The method `allPositive` returns `true` if every number in the array is strictly greater than zero. Zero does not satisfy the condition. An empty array gives `true`: an empty stream has no element that violates the condition.
+            explanation: |
+              `allMatch(n -> n > 0)` tests the whole stream and may stop at the first number that does not match. For an empty array the `allMatch` contract gives `true`.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static boolean allPositive(int[] values) {
+                      return false;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.allPositive(new int[]{1, 2}), true, "оба");
+                      jt.Check.eq(Solution.allPositive(new int[]{1, 0}), false, "ноль");
+                      jt.Check.eq(Solution.allPositive(new int[]{-1}), false, "минус");
+                      jt.Check.eq(Solution.allPositive(new int[]{}), true, "пустой");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-find
+        title: findFirst and findAny
+        theory: |
+          `findFirst` returns the first element in encounter order. If the stream has no order, the method returns some element. The result is wrapped in an `Optional`, and for `IntStream` in an `OptionalInt`. An empty stream gives an empty container.
+
+          ```java
+          String word = Stream.of("а", "бб", "ввв")
+                  .filter(s -> s.length() > 1)
+                  .findFirst()
+                  .orElse("");
+          ```
+
+          After the filter, `бб` and `ввв` remain. The first in encounter order is `бб`. If nothing matched, `orElse("")` substitutes an empty string.
+
+          `findFirst` is short-circuiting. Elements after the first match do not need to be read.
+
+          `findAny` also returns some matching element, but the documentation explicitly calls it nondeterministic. In parallel mode it may be any element that passed the previous steps, not necessarily the first. Use `findAny` when any match will do and an early exit matters. When you need exactly the first element in encounter order, use `findFirst`.
+
+          When sequential mode is switched to parallel, the result must stay the same for every operation except the explicitly nondeterministic ones. `findAny` is on that list. `sum` is not: the sum of the same numbers stays the same.
+        exercises:
+          - id: stream-find-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              The filter keeps strings longer than one character. `findFirst` takes the first of them in source order. That is `бб`.
+            code: |
+              String word = Stream.of("а", "бб", "ввв")
+                      .filter(s -> s.length() > 1)
+                      .findFirst()
+                      .orElse("");
+              System.out.println(word);
+            answers:
+              - "бб"
+          - id: stream-find-2
+            type: CHOICE
+            prompt: When do you call `findAny` rather than `findFirst`?
+            explanation: |
+              `findAny` may return any matching element. The documentation calls the operation nondeterministic. `findFirst` is tied to encounter order.
+            choices:
+              - id: a
+                text: When any matching element will do
+              - id: b
+                text: When you need strictly the first element of an ordered stream
+              - id: c
+                text: When the stream must be empty
+              - id: d
+                text: When the answer must be collected into a list
+            correctId: a
+          - id: stream-find-3
+            type: CODE
+            prompt: |
+              The method `firstLonger` returns the first word whose length is strictly greater than `n`. The words stay in array order. If there is no such word, return an empty string. For `{"а", "бб", "ввв"}` and `n = 1` the result is `бб`. For `n = 5` the result is an empty string.
+            explanation: |
+              `filter` keeps the long words. `findFirst` takes the first one in encounter order and stops the pass. `orElse("")` closes an empty `Optional`.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static String firstLonger(String[] words, int n) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.firstLonger(new String[]{"а", "бб", "ввв"}, 1), "бб", "длиннее 1");
+                      jt.Check.eq(Solution.firstLonger(new String[]{"а", "бб"}, 0), "а", "первое");
+                      jt.Check.eq(Solution.firstLonger(new String[]{"а", "бб"}, 5), "", "нет");
+                      jt.Check.eq(Solution.firstLonger(new String[]{}, 1), "", "пустой");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-reduce
+        title: reduce
+        theory: |
+          A reduction (`reduction`) folds a sequence into one result by applying the same operation again and again. `sum` and `max` are special cases. The general method is called `reduce`.
+
+          The form with an identity value:
+
+          ```java
+          int sum = IntStream.of(1, 2, 3).reduce(0, Integer::sum);
+          ```
+
+          `0` is the identity element of addition and, at the same time, the answer for an empty stream. The function `(a, b) -> Integer.sum(a, b)` combines the partial result and the next element. The result is 6.
+
+          The form without an identity element returns an `OptionalInt`. An empty stream gives an empty container, because there is nothing to take the result from.
+
+          ```java
+          int max = IntStream.of(3, 1, 2).reduce(Integer::max).orElse(0);
+          ```
+
+          The maximum is 3.
+
+          For a reduction to be computed in parts and then combined, the operation must be associative and stateless. Associativity means that `(a □ b) □ c` equals `a □ (b □ c)`. Addition is associative. Subtraction is not: `(1 - 2) - 3` equals `-4`, while `1 - (2 - 3)` equals `2`. Subtraction inside `reduce` gives an answer that depends on how the input is split. That must not be done in parallel mode.
+
+          The identity element must be an identity for this particular operation. For a sum it is `0`, for a product it is `1`, and for joining strings it is the empty string. The identity of multiplication is `1`, so an empty stream gives `1`, not `0`. A zero inside the array makes the product zero.
+
+          There is also a form of three functions: an identity element, accumulation of an element, and combining two partial results. The documentation advises writing the ordinary case as `map` followed by `reduce` or `sum`: that is easier to read. The three-argument form is for when it pays to fuse the transformation with the accumulation.
+
+          A reduction does not change the source. A loop with a mutable sum does the same work for one stream, but you have to parallelize it yourself. The library can split a correctly built `reduce` into parts on its own.
+        exercises:
+          - id: stream-reduce-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              The identity element of addition is 0. `Integer::sum` adds 1, 2, and 3. The result is 6. An empty stream would return 0.
+            code: |
+              int sum = IntStream.of(1, 2, 3).reduce(0, Integer::sum);
+              System.out.println(sum);
+            answers:
+              - "6"
+          - id: stream-reduce-2
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              The form without an identity element returns an `OptionalInt`. The maximum of the numbers 3, 1, and 2 is 3. The stream is not empty, so `orElse(0)` does not substitute the fallback value.
+            code: |
+              int max = IntStream.of(3, 1, 2).reduce(Integer::max).orElse(0);
+              System.out.println(max);
+            answers:
+              - "3"
+          - id: stream-reduce-3
+            type: CHOICE
+            prompt: Which operation does the documentation allow inside a parallel `reduce`?
+            explanation: |
+              The parts of a parallel reduction are combined in an unknown grouping. Addition is unchanged by that. Subtraction is not associative, so the result depends on where the parentheses go.
+            choices:
+              - id: a
+                text: Addition, because it is associative
+              - id: b
+                text: Subtraction, because it has zero as an identity
+              - id: c
+                text: Any expression of the form (a, b) -> a - b
+              - id: d
+                text: Only an operation that prints the element
+            correctId: a
+          - id: stream-reduce-4
+            type: CODE
+            prompt: |
+              The method `product` returns the product of the numbers in the array. The identity value of multiplication is `1`, so an empty array gives `1`. A zero inside the array gives `0`. For `{2, 3, 4}` the result is `24`.
+            explanation: |
+              `reduce(1, (a, b) -> a * b)` starts from one and multiplies by each element. One is an identity for multiplication: an empty stream returns it unchanged.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int product(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.product(new int[]{2, 3, 4}), 24, "три числа");
+                      jt.Check.eq(Solution.product(new int[]{}), 1, "пустой");
+                      jt.Check.eq(Solution.product(new int[]{5}), 5, "одно");
+                      jt.Check.eq(Solution.product(new int[]{2, 0, 4}), 0, "ноль");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-collect
+        title: collect
+        theory: |
+          A mutable reduction puts elements into a container that is already there: a list or a `StringBuilder`. The method is called `collect`.
+
+          An ordinary `reduce` can join strings, but each step copies the text already built. On a long stream that is expensive. `collect` appends pieces to a mutable container, and in parallel mode it can combine containers with each other.
+
+          The three parts of such an operation are how to create the container, how to add an element, and how to merge two containers. A `Collector` object packages them. The ready-made collectors live in the class `Collectors`.
+
+          ```java
+          String text = Stream.of("а", "б", "в").collect(Collectors.joining(", "));
+          ```
+
+          `joining(", ")` inserts a delimiter between elements and does not put one after the last. The result is `а, б, в`. With no argument, `joining()` simply concatenates the text. A third form also takes a prefix and a suffix: `joining(", ", "[", "]")` on the words `а` and `б` gives `[а, б]`. An empty stream gives an empty string, and with a prefix and a suffix it gives only those.
+
+          A list in encounter order can be collected in two ways.
+
+          Since Java 16, `stream.toList()` returns an unmodifiable list. An element cannot be added to it.
+
+          `collect(Collectors.toList())` also collects a list in encounter order, but the documentation promises neither a concrete class nor that the list can be modified. When you need your own container, use `Collectors.toCollection`.
+
+          A side effect is not needed here. The documentation gives a loop that calls `list.add` from `forEach` as an example that is better replaced by `toList()`. In parallel mode an `ArrayList` is also unsafe under such additions.
+
+          A string array is opened with `Arrays.stream(words)` or `Stream.of(words)`. For a `String[]`, both produce a stream of strings.
+        exercises:
+          - id: stream-collect-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `joining(", ")` puts a comma and a space between the elements. There is no delimiter after the last element. Encounter order is kept: `а, б, в`.
+            code: |
+              String text = Stream.of("а", "б", "в").collect(Collectors.joining(", "));
+              System.out.println(text);
+            answers:
+              - "а, б, в"
+          - id: stream-collect-2
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `joining` has three arguments: a delimiter, a prefix, and a suffix. The prefix is at the start, the suffix is at the end, and the comma with a space is between the elements.
+            code: |
+              String text = Stream.of("а", "б").collect(Collectors.joining(", ", "[", "]"));
+              System.out.println(text);
+            answers:
+              - "[а, б]"
+          - id: stream-collect-3
+            type: CHOICE
+            prompt: What does the documentation promise about the list returned by `Stream.toList()`?
+            explanation: |
+              `toList()` returns an unmodifiable list in encounter order. `Collectors.toList()` does not give that guarantee about mutability: the type of the container is not fixed there.
+            choices:
+              - id: a
+                text: The list is unmodifiable
+              - id: b
+                text: It is always an ArrayList, and elements can be added to it
+              - id: c
+                text: The list is sorted and has no duplicates
+              - id: d
+                text: The list can be read only once
+            correctId: a
+          - id: stream-collect-4
+            type: CODE
+            prompt: |
+              The method `joinWords` joins the words of the array with a single space. For `{"раз", "два"}` the result is `раз два`. A single element is returned as it is. An empty array gives an empty string.
+            explanation: |
+              `Arrays.stream(words)` opens the array of strings. `Collectors.joining(" ")` puts one space between the words and uses an accumulator, rather than a quadratic join through `reduce`.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+              import java.util.stream.Collectors;
+
+              public class Solution {
+                  public static String joinWords(String[] words) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.joinWords(new String[]{"раз", "два"}), "раз два", "два слова");
+                      jt.Check.eq(Solution.joinWords(new String[]{"один"}), "один", "одно слово");
+                      jt.Check.eq(Solution.joinWords(new String[]{}), "", "пусто");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-group
+        title: groupingBy and partitioningBy
+        theory: |
+          `Collectors.groupingBy` places elements under a key. The result is a `Map`: a key is tied to a list of elements.
+
+          ```java
+          Map<Integer, List<String>> groups = Stream.of("аа", "б", "вв")
+                  .collect(Collectors.groupingBy(String::length));
+          int pair = groups.get(2).size();
+          ```
+
+          The key is the length of the string. For length 2 the list contains `аа` and `вв`, and its size is 2. For length 1 the list contains the single word `б`. If the key is not in the map, `get` returns `null`.
+
+          Inside one group, the order of elements for an ordinary sequential stream is the encounter order. An ordinary map does not promise an order for the keys themselves, so printing the whole `Map` and expecting a fixed string is not reliable. Read a key that you know.
+
+          `partitioningBy` is the special case that uses a test. There are always exactly two keys: `true` and `false`. Both keys are present even on an empty stream, and then both lists are empty.
+
+          ```java
+          int evens = IntStream.of(1, 2, 3, 4)
+                  .boxed()
+                  .collect(Collectors.partitioningBy(n -> n % 2 == 0))
+                  .get(true)
+                  .size();
+          ```
+
+          `boxed()` is needed because `partitioningBy` collects an object stream. There are two even numbers, so the size of the list is 2.
+
+          A second collector can be passed into the grouping. `groupingBy(String::length, Collectors.counting())` puts the count into the map at once, rather than a list. For this course the form with a list is enough: it shows which elements landed in the group.
+
+          Parallel grouping combines the maps. For a heavy merge the documentation says outright that parallel mode can turn out slower than sequential mode.
+        exercises:
+          - id: stream-group-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              The group key is the length of the string. `аа` and `вв` have length 2. The size of that list is 2.
+            code: |
+              Map<Integer, List<String>> groups = Stream.of("аа", "б", "вв")
+                      .collect(Collectors.groupingBy(String::length));
+              System.out.println(groups.get(2).size());
+            answers:
+              - "2"
+          - id: stream-group-2
+            type: CHOICE
+            prompt: What does the documentation guarantee about the map from `partitioningBy`?
+            explanation: |
+              The keys `true` and `false` are always present, even if one of the lists is empty. With `groupingBy`, a missing key gives `null`.
+            choices:
+              - id: a
+                text: The map always contains the keys true and false
+              - id: b
+                text: An empty group is left out of the map
+              - id: c
+                text: The keys are sorted alphabetically
+              - id: d
+                text: Each group keeps a single element
+            correctId: a
+          - id: stream-group-3
+            type: CODE
+            prompt: |
+              The method `evenOdd` returns a string of two counters separated by a colon: how many numbers are even and how many are odd. Zero is even. For `{1, 2, 3, 4}` the result is `2:2`. For `{-2, 0, 1}` the result is `2:1`. An empty array gives `0:0`.
+            explanation: |
+              `boxed()` turns an `IntStream` into an object stream. `partitioningBy(n -> n % 2 == 0)` puts the even numbers under the key `true` and the rest under `false`. Both lists exist on an empty stream too.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+              import java.util.stream.Collectors;
+
+              public class Solution {
+                  public static String evenOdd(int[] values) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.evenOdd(new int[]{1, 2, 3, 4}), "2:2", "поровну");
+                      jt.Check.eq(Solution.evenOdd(new int[]{-2, 0, 1}), "2:1", "ноль");
+                      jt.Check.eq(Solution.evenOdd(new int[]{}), "0:0", "пустой");
+                      jt.Check.eq(Solution.evenOdd(new int[]{1, 3, 5}), "0:3", "только нечётные");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: stream-rules
+    title: Pipeline rules
+    summary: "The specification requires one pass, non-interference with the source, well-behaved behavioral parameters, and an explicit parallel mode."
+    lessons:
+      - id: stream-once
+        title: One pass and non-interference
+        theory: |
+          The elements of a stream are visited once. After `sum`, `count`, or `collect`, the same stream variable is exhausted. Two different results from the same data mean two streams from one source.
+
+          ```java
+          int[] values = {1, 2, 3};
+          int sum = Arrays.stream(values).sum();
+          long count = Arrays.stream(values).count();
+          ```
+
+          The array itself does not change. Two calls to `Arrays.stream` open two new streams.
+
+          Non-interference applies to the source while the pass is running. The pass starts in the terminal operation and ends with it. Until that moment the source may still be changed, and a well-behaved stream from a JDK collection will see the change.
+
+          ```java
+          List<String> words = new ArrayList<>(List.of("раз", "два"));
+          Stream<String> stream = words.stream();
+          words.add("три");
+          String text = stream.collect(Collectors.joining(" "));
+          ```
+
+          `ArrayList` is needed here because a list from `List.of` does not accept new elements. The line `words.add("три")` stands before `collect`. All three words are in the result: `раз два три`.
+
+          While a terminal operation is running, the source must not be changed. The exception in the documentation is a source that is itself built for concurrent modification. An ordinary `ArrayList` and an array are not among them. A lambda inside `filter` or `map` that adds an element to the same list interferes with the source. The specification warns that this can produce an exception, a wrong answer, or other nonconformant behavior. The rule is the same for sequential and parallel mode.
+
+          The documentation generally advises against a side effect in a lambda. If you cannot do without one, there are few guarantees. Visibility of the effect to other threads of execution is not promised. Different operations on one element may run in different threads of execution. An implementation may drop a step if it can prove that the step does not affect the result. Printing for debugging is usually harmless. Accumulating a result into an outside list through `forEach` is better replaced by `collect` or `toList()`.
+        exercises:
+          - id: stream-once-1
+            type: CHOICE
+            prompt: How do you compute both the sum and the count of the same numbers?
+            explanation: |
+              One stream is consumed by the first terminal operation. The second result is computed by a new stream from the same array, or from another source.
+            choices:
+              - id: a
+                text: Call a second terminal operation on the same stream variable
+              - id: b
+                text: Open a stream from the array twice
+              - id: c
+                text: The stream stores a copy, so it can always be read
+              - id: d
+                text: Put distinct before the second terminal operation
+            correctId: b
+          - id: stream-once-2
+            type: PREDICT
+            prompt: What does this fragment print? The element is added before the terminal operation.
+            explanation: |
+              A stream from a JDK collection has not started yet. An addition before `collect` is part of the source. Joining produces `раз два три`.
+            code: |
+              List<String> words = new ArrayList<>(List.of("раз", "два"));
+              Stream<String> stream = words.stream();
+              words.add("три");
+              System.out.println(stream.collect(Collectors.joining(" ")));
+            answers:
+              - "раз два три"
+          - id: stream-once-3
+            type: CHOICE
+            prompt: A lambda inside `map` adds an element to the same `ArrayList` that the stream is walking. What does the specification say about that?
+            explanation: |
+              This is interference with the source during the pass. For an ordinary list it is not allowed in sequential mode or in parallel mode. The result may be an exception or a wrong answer.
+            choices:
+              - id: a
+                text: It is not allowed; the source is not changed during the pass
+              - id: b
+                text: It is allowed; filter and map may append to their own source
+              - id: c
+                text: It is allowed only in sequential mode
+              - id: d
+                text: The list creates a second stream by itself
+            correctId: a
+          - id: stream-once-4
+            type: CODE
+            prompt: |
+              The method `sumAndCount` returns the sum and the count of the elements as one string of the form `sum:count`. For `{1, 2, 3}` the result is `6:3`. An empty array gives `0:0`. Compute both numbers with separate streams from the same array.
+            explanation: |
+              `sum()` and `count()` are two terminal operations. Each one is opened by its own `Arrays.stream(values)`. After the first operation, one stream is already consumed.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static String sumAndCount(int[] values) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumAndCount(new int[]{1, 2, 3}), "6:3", "три числа");
+                      jt.Check.eq(Solution.sumAndCount(new int[]{}), "0:0", "пустой");
+                      jt.Check.eq(Solution.sumAndCount(new int[]{-1, 4}), "3:2", "два числа");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-lazy
+        title: Laziness and short-circuiting
+        theory: |
+          An intermediate operation does not read the source. It returns a stream that has this step recorded in the pipeline. Reading starts in the terminal operation. Stateless steps, such as `filter` and `map`, can be fused by the library into one pass, without building intermediate lists.
+
+          A stateful operation may hold on to data. `sorted` does not emit elements until it has seen the whole available input. A pipeline made only of `filter` and `map` barely grows a buffer.
+
+          A short-circuiting operation is allowed not to look at the whole source. For an intermediate operation, that means a finite stream can come out of an infinite input. That is how `limit` works, and, on an ordered stream, `takeWhile` as well. For a terminal operation, it means the operation can finish in finite time on an infinite input. That is how `findFirst`, `findAny`, `anyMatch`, `allMatch`, and `noneMatch` work.
+
+          A short-circuiting operation somewhere in the pipeline is necessary for an infinite stream to finish at all, but one such operation is not enough by itself. `sorted` before `limit` still wants to see the elements it sorts. An infinite source in that combination does not finish.
+
+          `count()` has a separate rule. If the implementation can learn the size without a traversal, it may skip the intermediate operations. A side effect in `map` or `peek` before such a `count()` may never happen. In the documentation, `peek` exists first of all for debugging. Do not rely on it as part of the result. A filter changes the size, so it does run before `count()`: without it the number of elements is unknown.
+
+          An infinite source appears in this course in the next module. A finite pipeline gains from laziness too. `findFirst` after a filter does not read the tail once a match has already been found.
+        exercises:
+          - id: stream-lazy-1
+            type: CHOICE
+            prompt: What happens in the line `IntStream.of(1, 2, 3).filter(n -> n > 1)` when there is no terminal operation?
+            explanation: |
+              `filter` is intermediate and lazy. The line builds a pipeline and does not read the numbers. The traversal starts when `sum()`, `count()`, or another terminal operation appears.
+            choices:
+              - id: a
+                text: The pipeline is built, and the numbers are not read yet
+              - id: b
+                text: The numbers 2 and 3 have already been selected and sit in a new array
+              - id: c
+                text: The original sequence from of has become shorter
+              - id: d
+                text: The call to filter itself returns an int
+            correctId: a
+          - id: stream-lazy-2
+            type: CHOICE
+            prompt: What does the documentation allow an implementation of `count()` to do?
+            explanation: |
+              If the size is known without a traversal, `count()` may skip the intermediate steps. A side effect in `peek` or `map` is then not executed. This permission does not cover a size that `filter` changes.
+            choices:
+              - id: a
+                text: Skip the intermediate operations when the size is already known
+              - id: b
+                text: Always call peek, or else the method counts as wrong
+              - id: c
+                text: Return int rather than long
+              - id: d
+                text: Sort the elements before counting
+            correctId: a
+          - id: stream-lazy-3
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `skip(2)` drops 1 and 2. `limit(3)` takes the next three numbers: 3, 4, and 5. The sum is 12. Both steps stand before the terminal `sum()`.
+            code: |
+              int sum = IntStream.rangeClosed(1, 10).skip(2).limit(3).sum();
+              System.out.println(sum);
+            answers:
+              - "12"
+
+      - id: stream-order
+        title: Encounter order
+        theory: |
+          Encounter order is the order in which a source yields its elements. Not every stream has one. An array, a `List`, and `Stream.of` do: the elements come in the order they were written. A `HashSet` does not. The same set of elements may pass through the pipeline in a different order.
+
+          If there is an order, most operations are required to respect it. `map(x -> x * 2)` on the numbers 1, 2, 3 produces 2, 4, 6, not some other permutation. If there is no order, any permutation of the same values counts as a correct result.
+
+          `sorted()` imposes an order on a stream that did not have one. `unordered()` drops the obligation to preserve order. On a sequential stream this changes not the speed, but how definite the result is: running an ordered pipeline again on the same source gives the same result.
+
+          In parallel mode, giving up order is sometimes cheaper. On an ordered stream, `distinct`, grouping, and `limit` spend effort keeping the order in which elements were encountered. If the task does not care about that order, call `unordered()` before a heavy step. A sum does not depend on order, and it parallelizes normally with the order kept as well.
+
+          The terminal `forEach` does not promise encounter order. When a side effect must follow that order, call `forEachOrdered`. The result of `map(...).toArray()` still matches encounter order, even in parallel mode. What is not promised is the order of the lambda calls themselves, not the order of the finished array.
+
+          For a sequential stream, the lack of an order affects how repeatable the result is, not the speed of a single pass.
+        exercises:
+          - id: stream-order-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `Stream.of` has an encounter order. `map` keeps it: first the length of `а`, then the length of `бб`. Joining with a space produces `1 2`.
+            code: |
+              String text = Stream.of("а", "бб")
+                      .map(s -> String.valueOf(s.length()))
+                      .collect(Collectors.joining(" "));
+              System.out.println(text);
+            answers:
+              - "1 2"
+          - id: stream-order-2
+            type: CHOICE
+            prompt: Which source in the documentation has an encounter order?
+            explanation: |
+              An array and a `List` are ordered. `Stream.of` keeps the order of its arguments. A `HashSet` does not define an encounter order.
+            choices:
+              - id: a
+                text: An array and a List
+              - id: b
+                text: Only a HashSet
+              - id: c
+                text: None of the sources
+              - id: d
+                text: Only an empty stream
+            correctId: a
+          - id: stream-order-3
+            type: CHOICE
+            prompt: Which terminal method is used when a side effect must follow encounter order?
+            explanation: |
+              `forEach` does not promise an order. `forEachOrdered` processes elements in encounter order. A finished `toList()` is collected in that order anyway.
+            choices:
+              - id: a
+                text: forEachOrdered
+              - id: b
+                text: forEach
+              - id: c
+                text: findAny
+              - id: d
+                text: unordered
+            correctId: a
+
+      - id: stream-parallel
+        title: Parallel mode
+        theory: |
+          An ordinary `for` loop runs sequentially. A stream can run the same pipeline in parallel: the library splits the elements into parts, computes the parts separately, and combines the result.
+
+          JDK streams are sequential by default. Parallel mode is turned on explicitly. A collection has `parallelStream()`. An already opened stream is switched with `parallel()`. Switch it back with `sequential()`. The last of these calls sets the mode of the whole pipeline, not the place where the call stands in the chain.
+
+          ```java
+          boolean parallel = IntStream.range(1, 4).parallel().sequential().isParallel();
+          ```
+
+          The last call is `sequential()`. `isParallel()` is `false`.
+
+          Except for operations that are explicitly nondeterministic, such as `findAny` and `forEach`, a parallel run and a sequential run must produce the same result. `sum` on `parallel()` is still the sum of the same numbers.
+
+          For that promise to hold, lambdas must not interfere with the source and, in most cases, must not carry mutable state of their own. A lambda that depends on a shared mutable variable can give a different answer from one run to the next in parallel mode.
+
+          Parallel mode is a way of running the pipeline, not a speedup by itself. It pays off on a large amount of data, when the work per element is noticeable and combining the parts is cheap. The documentation warns separately that parallel grouping into a map can cost more than sequential grouping: merging maps is heavy. A small array in this course does not get faster from `parallel()`. The exercise solutions do not need parallel mode.
+        exercises:
+          - id: stream-parallel-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              The last mode switch is `sequential()`. It applies to the whole pipeline. `isParallel()` is `false`.
+            code: |
+              boolean parallel = IntStream.range(1, 4).parallel().sequential().isParallel();
+              System.out.println(parallel);
+            answers:
+              - "false"
+          - id: stream-parallel-2
+            type: CHOICE
+            prompt: Which operation may yield a different element on the same parallel pipeline?
+            explanation: |
+              When the mode changes, the specification keeps the result for every operation except the explicitly nondeterministic ones. `findAny` is one of them. `sum` is not.
+            choices:
+              - id: a
+                text: findAny
+              - id: b
+                text: sum
+              - id: c
+                text: reduce with an identity of zero and addition
+              - id: d
+                text: count on a finite array
+            correctId: a
+          - id: stream-parallel-3
+            type: CHOICE
+            prompt: What does the specification require of a lambda in a parallel pipeline?
+            explanation: |
+              A behavioral parameter must not depend on state that changes during the pass. Otherwise the same element can receive a different result because of the order of the parts.
+            choices:
+              - id: a
+                text: A lambda must not depend on state that changes during the pass
+              - id: b
+                text: A lambda must append the element to an outside ArrayList
+              - id: c
+                text: A lambda must call parallel again
+              - id: d
+                text: A lambda must print the element, or the result is wrong
+            correctId: a
+
+  - id: stream-practice
+    title: Practice
+    summary: Infinite factories, concatenating streams, and tasks in which the whole pipeline is assembled.
+    lessons:
+      - id: stream-generate
+        title: iterate, generate, and concat
+        theory: |
+          `Stream.iterate` and `Stream.generate` build a stream from functions. In their main form both are infinite. A short-circuiting operation makes the pipeline finite, most often `limit` or `findFirst`.
+
+          `iterate(1, x -> x * 2)` produces 1, 2, 4, 8, and so on without end. `limit(4)` keeps the first four values.
+
+          The second form of `iterate` also carries a stopping condition. It has existed since Java 9.
+
+          ```java
+          Stream.iterate(1, n -> n < 10, n -> n * 2)
+          ```
+
+          The stream contains 1, 2, 4, and 8. The next value, 16, no longer satisfies `n < 10`, and generation stops. This is a finite stream with no separate `limit`.
+
+          On every step, `generate` calls a function that takes no argument. `Stream.generate(() -> "x").limit(3)` produces three strings `x`. The function itself does not store an end condition. The limit is placed outside.
+
+          `concat` joins two streams in the order “the first one, then the second”. If at least one of them is parallel, the result is parallel. If both are ordered, the result is ordered.
+
+          ```java
+          Stream.concat(Arrays.stream(left), Arrays.stream(right))
+          ```
+
+          Do not join dozens of streams by calling `concat` in a loop. The documentation warns that a deep chain of `concat` can end in a `StackOverflowError` when an element is accessed. Several arrays are opened another way: a stream of arrays and `flatMap`.
+
+          `Stream.builder()` assembles a stream from separate `add` calls, when elements appear one by one in ordinary code. After `build()` the builder has been used, and nothing more can be added to it.
+        exercises:
+          - id: stream-generate-1
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              The condition `n < 10` is checked before an element enters the stream. The stream receives 1, 2, 4, and 8. Sixteen no longer passes. Joining with a space produces `1 2 4 8`.
+            code: |
+              String text = Stream.iterate(1, n -> n < 10, n -> n * 2)
+                      .map(String::valueOf)
+                      .collect(Collectors.joining(" "));
+              System.out.println(text);
+            answers:
+              - "1 2 4 8"
+          - id: stream-generate-2
+            type: PREDICT
+            prompt: What does this fragment print?
+            explanation: |
+              `generate` is infinite. `limit(3)` is short-circuiting and keeps three values. `joining()` with no delimiter concatenates them into `xxx`.
+            code: |
+              String text = Stream.generate(() -> "x").limit(3).collect(Collectors.joining());
+              System.out.println(text);
+            answers:
+              - "xxx"
+          - id: stream-generate-3
+            type: CODE
+            prompt: |
+              The method `powers` returns the first `n` powers of two, starting from `1`, separated by spaces. For `n = 4` the result is `1 2 4 8`. For `n = 1` the result is `1`. For `n = 0` the result is an empty string. In the checks, `n` is never negative.
+            explanation: |
+              `Stream.iterate(1, x -> x * 2)` is infinite. `limit(n)` keeps the beginning. `map(String::valueOf)` turns the numbers into text, and `joining(" ")` puts a space between them.
+            fileName: Solution.java
+            starter: |
+              import java.util.stream.Collectors;
+              import java.util.stream.Stream;
+
+              public class Solution {
+                  public static String powers(int n) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.powers(4), "1 2 4 8", "четыре");
+                      jt.Check.eq(Solution.powers(1), "1", "одна");
+                      jt.Check.eq(Solution.powers(0), "", "ноль");
+                      jt.Check.ok();
+                  }
+              }
+          - id: stream-generate-4
+            type: CODE
+            prompt: |
+              The method `concatWords` joins every word of the left array first, then every word of the right array, with a single space. For `{"а"}` and `{"б", "в"}` the result is `а б в`. If both arrays are empty, the result is an empty string. An empty side adds nothing.
+            explanation: |
+              `Stream.concat` yields the left stream first, then the right one. `Arrays.stream` opens each array of strings. `Collectors.joining(" ")` builds one string.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+              import java.util.stream.Collectors;
+              import java.util.stream.Stream;
+
+              public class Solution {
+                  public static String concatWords(String[] left, String[] right) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.concatWords(new String[]{"а"}, new String[]{"б", "в"}), "а б в", "оба");
+                      jt.Check.eq(Solution.concatWords(new String[]{}, new String[]{"б"}), "б", "левый пуст");
+                      jt.Check.eq(Solution.concatWords(new String[]{"а"}, new String[]{}), "а", "правый пуст");
+                      jt.Check.eq(Solution.concatWords(new String[]{}, new String[]{}), "", "оба пусты");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: stream-tasks
+        title: Combined tasks
+        theory: |
+          In a task, the pipeline is assembled from operations that have already been covered. Choose the source by the type of the data. An `int[]` is opened by `Arrays.stream`. A `String[]` is opened both by `Arrays.stream` and by `Stream.of`.
+
+          Then come the intermediate steps. `filter` selects. `map` and `mapToInt` transform. `distinct` removes duplicates and, on an ordered stream, keeps the first occurrence. `sorted` sets the natural order. `limit` and `takeWhile` cut the stream: the first by a number of elements, the second by a prefix.
+
+          There is one terminal operation. Numbers are folded with `sum`, `count`, `max`, or `reduce`. A string is assembled with `Collectors.joining`. A representative element comes from `findFirst` and is taken out of the `Optional` with `orElse`.
+
+          Two results from one array are two separate streams. While a terminal operation is running, do not change the array, and do not change outside lists from a lambda.
+
+          Parallel mode is not needed in these tasks. The result must match the sequential pipeline, and there is little data.
+        exercises:
+          - id: stream-tasks-1
+            type: CODE
+            prompt: |
+              The method `sumPositiveEven` returns the sum of the numbers in the array that are both strictly greater than zero and even. Zero and the negative numbers are not included. For `{1, 2, 3, 4, -4, 0}` the result is `6`. An empty array gives `0`.
+            explanation: |
+              One test in `filter` combines `n > 0` and `n % 2 == 0`. `sum()` adds what remains. The filter does not change the source.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumPositiveEven(int[] values) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumPositiveEven(new int[]{1, 2, 3, 4, -4, 0}), 6, "смесь");
+                      jt.Check.eq(Solution.sumPositiveEven(new int[]{}), 0, "пустой");
+                      jt.Check.eq(Solution.sumPositiveEven(new int[]{-2, 1, 0}), 0, "нет подходящих");
+                      jt.Check.eq(Solution.sumPositiveEven(new int[]{8}), 8, "одно");
+                      jt.Check.ok();
+                  }
+              }
+          - id: stream-tasks-2
+            type: CODE
+            prompt: |
+              The method `joinUnique` keeps the first occurrence of each word, sorts what remains in natural order, and joins the words with a comma and a space. For `{"б", "а", "б"}` the result is `а, б`. An empty array gives an empty string.
+            explanation: |
+              On an ordered stream, `distinct` keeps the first occurrence. `sorted()` after it sets the natural order. `joining(", ")` puts a delimiter between the words.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+              import java.util.stream.Collectors;
+
+              public class Solution {
+                  public static String joinUnique(String[] words) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.joinUnique(new String[]{"б", "а", "б"}), "а, б", "повтор");
+                      jt.Check.eq(Solution.joinUnique(new String[]{"я", "а", "м", "а"}), "а, м, я", "три разных");
+                      jt.Check.eq(Solution.joinUnique(new String[]{"а"}), "а", "одно");
+                      jt.Check.eq(Solution.joinUnique(new String[]{}), "", "пусто");
+                      jt.Check.ok();
+                  }
+              }
+          - id: stream-tasks-3
+            type: CODE
+            prompt: |
+              The method `firstAtLeast` returns the first word whose length is at least `min`. The words stay in array order. If there is no such word, return an empty string. For `{"а", "бб", "ввв"}` and `min = 3` the result is `ввв`. For `min = 1` the result is `а`.
+            explanation: |
+              `filter(w -> w.length() >= min)` keeps the words that match. `findFirst` returns the first one in encounter order and does not read the source any further. `orElse("")` closes an empty result.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static String firstAtLeast(String[] words, int min) {
+                      return "";
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.firstAtLeast(new String[]{"а", "бб", "ввв"}, 3), "ввв", "длина 3");
+                      jt.Check.eq(Solution.firstAtLeast(new String[]{"а", "бб", "ввв"}, 1), "а", "первое");
+                      jt.Check.eq(Solution.firstAtLeast(new String[]{"а"}, 2), "", "нет");
+                      jt.Check.eq(Solution.firstAtLeast(new String[]{}, 0), "", "пустой");
+                      jt.Check.ok();
+                  }
+              }
+          - id: stream-tasks-4
+            type: CODE
+            prompt: |
+              The method `sumAbove` returns the sum of the numbers in the array that are strictly greater than `bound`. For `{10, 11, 12}` and `bound = 10` the result is `23`. If no number matches, the result is `0`. Values equal to the bound are not part of the sum.
+            explanation: |
+              `filter(n -> n > bound)` drops the bound and everything smaller than it. `sum()` on an empty tail is 0, so a separate branch for an empty array is not needed.
+            fileName: Solution.java
+            starter: |
+              import java.util.Arrays;
+
+              public class Solution {
+                  public static int sumAbove(int[] values, int bound) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.sumAbove(new int[]{10, 11, 12}, 10), 23, "выше 10");
+                      jt.Check.eq(Solution.sumAbove(new int[]{10, 11}, 11), 0, "граница");
+                      jt.Check.eq(Solution.sumAbove(new int[]{}, 0), 0, "пустой");
+                      jt.Check.eq(Solution.sumAbove(new int[]{-1, 0, 2}, -1), 2, "отрицательная граница");
+                      jt.Check.ok();
+                  }
+              }

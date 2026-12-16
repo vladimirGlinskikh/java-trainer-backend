@@ -28,5 +28,11 @@ class CourseCatalogTest {
         assertEquals("stream-source", catalog.nextLesson("stream-intro"));
         assertNull(catalog.nextLesson("oop-ctor"));
         assertNull(catalog.previousLesson("stream-intro"));
+
+        assertEquals("From scratch to OOP", catalog.course("oop", "en").title());
+        assertEquals("Data streams", catalog.course("streams", "en").title());
+        assertEquals("Beginner", catalog.course("oop", "en").level());
+        assertEquals("After OOP", catalog.course("streams", "en").level());
+        assertEquals(catalog.course("oop").modules().size(), catalog.course("oop", "en").modules().size());
     }
 }

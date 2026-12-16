@@ -65,6 +65,19 @@ class CourseApiTest {
                 .andExpect(jsonPath("$.courseTitle").value("Потоки данных"))
                 .andExpect(jsonPath("$.previousLessonId").doesNotExist())
                 .andExpect(jsonPath("$.nextLessonId").value("stream-source"));
+
+        mvc.perform(get("/api/courses").header("Accept-Language", "en-US,en;q=0.9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("From scratch to OOP"))
+                .andExpect(jsonPath("$[1].title").value("Data streams"))
+                .andExpect(jsonPath("$[1].follows").value("From scratch to OOP"));
+
+        mvc.perform(get("/api/lessons/types-var").header("Accept-Language", "en"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.courseTitle").value("From scratch to OOP"))
+                .andExpect(jsonPath("$.title").value(org.hamcrest.Matchers.not("Первая переменная")))
+                .andExpect(jsonPath("$.exercises[0].prompt").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Какая строка"))))
+                .andExpect(jsonPath("$.exercises[1].code").value(org.hamcrest.Matchers.containsString("int b = a")));
     }
 
     @Test
@@ -89,7 +102,19 @@ class CourseApiTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(true))
+                .andExpect(jsonPath("$.message").value("Верно."))
                 .andExpect(jsonPath("$.solved").value(true));
+
+        mvc.perform(post("/api/submissions")
+                        .header("X-Learner-Id", learner)
+                        .header("Accept-Language", "en")
+                        .contentType("application/json")
+                        .content("""
+                                {"exerciseId":"types-var-1","answer":{"choiceId":"a"}}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.correct").value(false))
+                .andExpect(jsonPath("$.message").value("That is not the right option."));
 
         mvc.perform(post("/api/submissions")
                         .header("X-Learner-Id", learner)

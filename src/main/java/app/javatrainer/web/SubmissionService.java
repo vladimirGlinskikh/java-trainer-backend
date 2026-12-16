@@ -4,6 +4,7 @@ import app.javatrainer.check.AnswerChecker;
 import app.javatrainer.check.AnswerChecker.CheckResult;
 import app.javatrainer.content.CourseCatalog;
 import app.javatrainer.content.CourseContent.ExerciseFile;
+import app.javatrainer.i18n.Texts;
 import app.javatrainer.progress.ProgressEntry;
 import app.javatrainer.progress.ProgressService;
 import app.javatrainer.runner.DockerCodeRunner;
@@ -45,20 +46,20 @@ public class SubmissionService {
         this.progress = progress;
     }
 
-    public List<CourseCard> courses() {
-        return catalog.courses().stream().map(this::toCard).toList();
+    public List<CourseCard> courses(String language) {
+        return catalog.courses(language).stream().map(this::toCard).toList();
     }
 
-    public CourseResponse course(String courseId) {
-        return toCourse(catalog.course(courseId));
+    public CourseResponse course(String courseId, String language) {
+        return toCourse(catalog.course(courseId, language));
     }
 
-    public CourseResponse course() {
-        return toCourse(catalog.firstCourse());
+    public CourseResponse course(String language) {
+        return toCourse(catalog.firstCourse(language));
     }
 
-    public LessonResponse lesson(String lessonId, String learnerId) {
-        var ref = catalog.lesson(lessonId);
+    public LessonResponse lesson(String lessonId, String learnerId, String language) {
+        var ref = catalog.lesson(lessonId, language);
         Set<String> solved = solvedIds(learnerId);
         List<ExerciseResponse> exercises = ref.lesson().exercises().stream()
                 .map(exercise -> toView(exercise, solved.contains(exercise.id())))
@@ -91,20 +92,20 @@ public class SubmissionService {
         progress.reset(learnerId, catalog.exerciseIds(courseId));
     }
 
-    public SubmitResponse submit(String learnerId, SubmitRequest request) {
+    public SubmitResponse submit(String learnerId, SubmitRequest request, String language) {
         if (request == null || request.exerciseId() == null || request.exerciseId().isBlank()) {
-            throw new IllegalArgumentException("Нужен идентификатор задания.");
+            throw new IllegalArgumentException(Texts.get(language, "submit.exerciseId"));
         }
         if (request.answer() == null || request.answer().isNull()) {
-            throw new IllegalArgumentException("Нет ответа.");
+            throw new IllegalArgumentException(Texts.get(language, "submit.answer"));
         }
-        ExerciseFile exercise = catalog.exercise(request.exerciseId());
+        ExerciseFile exercise = catalog.exercise(request.exerciseId(), language);
         CheckResult result = switch (exercise.type()) {
-            case "CHOICE" -> checker.checkChoice(exercise, request.answer());
-            case "PREDICT" -> checker.checkPredict(exercise, request.answer());
-            case "FILL" -> checker.checkFill(exercise, request.answer());
-            case "CODE" -> runCode(exercise, request.answer());
-            default -> throw new IllegalArgumentException("Неизвестный тип задания.");
+            case "CHOICE" -> checker.checkChoice(exercise, request.answer(), language);
+            case "PREDICT" -> checker.checkPredict(exercise, request.answer(), language);
+            case "FILL" -> checker.checkFill(exercise, request.answer(), language);
+            case "CODE" -> runCode(exercise, request.answer(), language);
+            default -> throw new IllegalArgumentException(Texts.get(language, "submit.type"));
         };
         ProgressEntry entry = progress.record(learnerId, exercise.id(), result.correct());
         return new SubmitResponse(
@@ -115,12 +116,12 @@ public class SubmissionService {
                 entry.isSolved());
     }
 
-    private CheckResult runCode(ExerciseFile exercise, JsonNode answer) {
+    private CheckResult runCode(ExerciseFile exercise, JsonNode answer, String language) {
         JsonNode code = answer.path("code");
         if (!code.isString()) {
-            throw new IllegalArgumentException("Вставьте код.");
+            throw new IllegalArgumentException(Texts.get(language, "submit.code"));
         }
-        var outcome = runner.run(exercise.fileName(), code.asString(), exercise.hiddenTest());
+        var outcome = runner.run(exercise.fileName(), code.asString(), exercise.hiddenTest(), language);
         return new CheckResult(outcome.correct(), outcome.message());
     }
 

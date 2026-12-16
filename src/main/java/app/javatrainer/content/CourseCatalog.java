@@ -5,6 +5,8 @@ import app.javatrainer.content.CourseContent.CourseFile;
 import app.javatrainer.content.CourseContent.ExerciseFile;
 import app.javatrainer.content.CourseContent.LessonFile;
 import app.javatrainer.content.CourseContent.ModuleFile;
+import app.javatrainer.i18n.Locales;
+import app.javatrainer.i18n.Texts;
 import org.springframework.stereotype.Component;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
@@ -17,64 +19,98 @@ import java.util.NoSuchElementException;
 
 @Component
 public class CourseCatalog {
-    private final List<CourseFile> courses;
-    private final Map<String, CourseFile> byId;
-    private final Map<String, LessonRef> lessons;
-    private final Map<String, ExerciseFile> exercises;
+    private final Map<String, List<CourseFile>> coursesByLanguage;
+    private final Map<String, Map<String, CourseFile>> byId;
+    private final Map<String, Map<String, LessonRef>> lessons;
+    private final Map<String, Map<String, ExerciseFile>> exercises;
     private final Map<String, List<String>> lessonOrder;
 
     public CourseCatalog() {
-        List<CourseFile> loaded = readCourses();
-        new CourseValidator().checkLibrary(loaded);
-        this.courses = List.copyOf(loaded);
+        List<CourseFile> russian = readCourses("/content/courses/");
+        List<CourseFile> english = readCourses("/content/i18n/en/");
+        CourseValidator validator = new CourseValidator();
+        validator.checkLibrary(russian);
+        validator.checkLibrary(english);
+        CourseTranslations.checkPair(russian, english);
+        this.coursesByLanguage = Map.of(Locales.RU, List.copyOf(russian), Locales.EN, List.copyOf(english));
         this.byId = new LinkedHashMap<>();
         this.lessons = new LinkedHashMap<>();
         this.exercises = new LinkedHashMap<>();
         this.lessonOrder = new LinkedHashMap<>();
-        for (CourseFile course : courses) {
-            byId.put(course.id(), course);
-            List<String> order = new ArrayList<>();
-            for (ModuleFile module : course.modules()) {
-                for (LessonFile lesson : module.lessons()) {
-                    order.add(lesson.id());
-                    lessons.put(lesson.id(), new LessonRef(course, module, lesson));
-                    for (ExerciseFile exercise : lesson.exercises()) {
-                        exercises.put(exercise.id(), exercise);
+        for (Map.Entry<String, List<CourseFile>> entry : coursesByLanguage.entrySet()) {
+            Map<String, CourseFile> courses = new LinkedHashMap<>();
+            Map<String, LessonRef> lessonIndex = new LinkedHashMap<>();
+            Map<String, ExerciseFile> exerciseIndex = new LinkedHashMap<>();
+            for (CourseFile course : entry.getValue()) {
+                courses.put(course.id(), course);
+                List<String> order = new ArrayList<>();
+                for (ModuleFile module : course.modules()) {
+                    for (LessonFile lesson : module.lessons()) {
+                        order.add(lesson.id());
+                        lessonIndex.put(lesson.id(), new LessonRef(course, module, lesson));
+                        for (ExerciseFile exercise : lesson.exercises()) {
+                            exerciseIndex.put(exercise.id(), exercise);
+                        }
                     }
                 }
+                if (Locales.RU.equals(entry.getKey())) {
+                    lessonOrder.put(course.id(), List.copyOf(order));
+                }
             }
-            lessonOrder.put(course.id(), List.copyOf(order));
+            byId.put(entry.getKey(), courses);
+            lessons.put(entry.getKey(), lessonIndex);
+            exercises.put(entry.getKey(), exerciseIndex);
         }
     }
 
     public List<CourseFile> courses() {
-        return courses;
+        return courses(Locales.RU);
+    }
+
+    public List<CourseFile> courses(String language) {
+        return coursesByLanguage.get(Locales.normalize(language));
     }
 
     public CourseFile course(String id) {
-        CourseFile course = byId.get(id);
+        return course(id, Locales.RU);
+    }
+
+    public CourseFile course(String id, String language) {
+        CourseFile course = byId.get(Locales.normalize(language)).get(id);
         if (course == null) {
-            throw new NoSuchElementException("Курс не найден.");
+            throw new NoSuchElementException(Texts.get(language, "course.missing"));
         }
         return course;
     }
 
     public CourseFile firstCourse() {
-        return courses.get(0);
+        return firstCourse(Locales.RU);
+    }
+
+    public CourseFile firstCourse(String language) {
+        return courses(language).get(0);
     }
 
     public LessonRef lesson(String id) {
-        LessonRef lesson = lessons.get(id);
+        return lesson(id, Locales.RU);
+    }
+
+    public LessonRef lesson(String id, String language) {
+        LessonRef lesson = lessons.get(Locales.normalize(language)).get(id);
         if (lesson == null) {
-            throw new NoSuchElementException("Урок не найден.");
+            throw new NoSuchElementException(Texts.get(language, "lesson.missing"));
         }
         return lesson;
     }
 
     public ExerciseFile exercise(String id) {
-        ExerciseFile exercise = exercises.get(id);
+        return exercise(id, Locales.RU);
+    }
+
+    public ExerciseFile exercise(String id, String language) {
+        ExerciseFile exercise = exercises.get(Locales.normalize(language)).get(id);
         if (exercise == null) {
-            throw new NoSuchElementException("Задание не найдено.");
+            throw new NoSuchElementException(Texts.get(language, "exercise.missing"));
         }
         return exercise;
     }
@@ -105,7 +141,7 @@ public class CourseCatalog {
 
     public long codeExerciseCount(String courseId) {
         return exerciseIds(courseId).stream()
-                .map(exercises::get)
+                .map(exerciseId -> exercise(exerciseId))
                 .filter(exercise -> "CODE".equals(exercise.type()))
                 .count();
     }
@@ -121,7 +157,7 @@ public class CourseCatalog {
         return order.get(next);
     }
 
-    private static List<CourseFile> readCourses() {
+    private static List<CourseFile> readCourses(String folder) {
         YAMLMapper mapper = new YAMLMapper();
         CatalogFile catalog = read(mapper, "/content/catalog.yaml", CatalogFile.class, "каталог курсов");
         if (catalog.courses() == null || catalog.courses().isEmpty()) {
@@ -132,7 +168,7 @@ public class CourseCatalog {
             if (name == null || !name.matches("[a-z0-9-]+\\.yaml")) {
                 throw new IllegalStateException("Плохое имя файла курса: " + name);
             }
-            loaded.add(read(mapper, "/content/courses/" + name, CourseFile.class, name));
+            loaded.add(read(mapper, folder + name, CourseFile.class, folder + name));
         }
         return loaded;
     }

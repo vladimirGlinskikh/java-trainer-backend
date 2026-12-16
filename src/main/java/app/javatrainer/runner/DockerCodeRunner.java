@@ -1,5 +1,7 @@
 package app.javatrainer.runner;
 
+import app.javatrainer.i18n.Locales;
+import app.javatrainer.i18n.Texts;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -41,17 +43,21 @@ public class DockerCodeRunner {
     }
 
     public RunOutcome run(String fileName, String source, String hiddenTest) {
+        return run(fileName, source, hiddenTest, Locales.RU);
+    }
+
+    public RunOutcome run(String fileName, String source, String hiddenTest, String language) {
         if (fileName == null || !fileName.matches("[A-Za-z_][A-Za-z0-9_]*\\.java")) {
-            throw new IllegalArgumentException("Некорректное имя файла.");
+            throw new IllegalArgumentException(Texts.get(language, "runner.fileName"));
         }
         if (source == null || source.isBlank()) {
-            throw new IllegalArgumentException("Вставьте код.");
+            throw new IllegalArgumentException(Texts.get(language, "runner.empty"));
         }
         if (source.length() > 16_000) {
-            throw new IllegalArgumentException("Код длиннее 16000 символов.");
+            throw new IllegalArgumentException(Texts.get(language, "runner.tooLong"));
         }
         if (source.indexOf('\0') >= 0) {
-            throw new IllegalArgumentException("В коде есть недопустимые символы.");
+            throw new IllegalArgumentException(Texts.get(language, "runner.badChars"));
         }
 
         boolean acquired = false;
@@ -61,7 +67,7 @@ public class DockerCodeRunner {
         try {
             acquired = slots.tryAcquire(30, TimeUnit.SECONDS);
             if (!acquired) {
-                throw new RunnerUnavailableException("Песочница занята. Попробуйте ещё раз через несколько секунд.");
+                throw new RunnerUnavailableException(Texts.get(language, "runner.busy"));
             }
             work = Files.createTempDirectory(workRoot, "jt-work-");
             hidden = Files.createTempDirectory(workRoot, "jt-hidden-");
@@ -95,24 +101,24 @@ public class DockerCodeRunner {
             if (!finished) {
                 process.destroyForcibly();
                 kill(container);
-                return new RunOutcome(false, "Проверка заняла слишком много времени и была остановлена.");
+                return new RunOutcome(false, Texts.get(language, "runner.timeout"));
             }
             outThread.join(2_000);
             errThread.join(2_000);
             String out = stdout.toString(StandardCharsets.UTF_8).trim();
             String err = stderr.toString(StandardCharsets.UTF_8).trim();
             if (out.isEmpty()) {
-                throw unavailableOr(err, process.exitValue());
+                throw unavailableOr(err, process.exitValue(), language);
             }
-            return parse(out);
+            return parse(out, language);
         } catch (RunnerUnavailableException exception) {
             throw exception;
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             kill(container);
-            throw new RunnerUnavailableException("Проверка была прервана.");
+            throw new RunnerUnavailableException(Texts.get(language, "runner.interrupted"));
         } catch (IOException exception) {
-            throw new RunnerUnavailableException("Не удалось запустить песочницу: " + exception.getMessage());
+            throw new RunnerUnavailableException(Texts.get(language, "runner.startFailed", exception.getMessage()));
         } finally {
             if (acquired) {
                 slots.release();
@@ -122,21 +128,21 @@ public class DockerCodeRunner {
         }
     }
 
-    private RunOutcome parse(String out) {
+    private RunOutcome parse(String out, String language) {
         String json = extractJson(out);
         try {
             JsonNode node = JSON.readTree(json);
             String status = node.path("status").asString("");
             String message = node.path("message").asString("");
             if ("ok".equals(status)) {
-                return new RunOutcome(true, message.isBlank() ? "Верно." : message);
+                return new RunOutcome(true, message.isBlank() ? Texts.get(language, "correct") : message);
             }
             if (message.isBlank()) {
-                message = "Решение не прошло проверку.";
+                message = Texts.get(language, "runner.failed");
             }
             return new RunOutcome(false, message);
         } catch (RuntimeException exception) {
-            return new RunOutcome(false, "Песочница вернула неожиданный ответ.");
+            return new RunOutcome(false, Texts.get(language, "runner.unexpected"));
         }
     }
 
@@ -149,17 +155,15 @@ public class DockerCodeRunner {
         return out;
     }
 
-    private RunnerUnavailableException unavailableOr(String err, int exitCode) {
+    private RunnerUnavailableException unavailableOr(String err, int exitCode, String language) {
         String lower = err.toLowerCase();
         if (lower.contains("unable to find image") || lower.contains("no such image") || exitCode == 125) {
-            return new RunnerUnavailableException(
-                    "Образ песочницы не найден. В каталоге проекта выполните: docker build -t " + image + " runner");
+            return new RunnerUnavailableException(Texts.get(language, "runner.noImage", image));
         }
         if (lower.contains("permission denied") || lower.contains("cannot connect") || lower.contains("dial unix")) {
-            return new RunnerUnavailableException(
-                    "Нет доступа к Docker. Проверьте, что демон запущен и пользователь входит в группу docker.");
+            return new RunnerUnavailableException(Texts.get(language, "runner.noDocker"));
         }
-        String detail = err.isBlank() ? "Песочница завершилась без ответа." : trim(err);
+        String detail = err.isBlank() ? Texts.get(language, "runner.noOutput") : trim(err);
         return new RunnerUnavailableException(detail);
     }
 
