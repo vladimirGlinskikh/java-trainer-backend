@@ -25,11 +25,14 @@ class CourseApiTest {
     void courseListsSixModulesAndHidesAnswers() throws Exception {
         mvc.perform(get("/api/courses"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].id").value("oop"))
                 .andExpect(jsonPath("$[1].id").value("streams"))
                 .andExpect(jsonPath("$[1].title").value("Потоки данных"))
-                .andExpect(jsonPath("$[1].exerciseCount").value(82));
+                .andExpect(jsonPath("$[1].exerciseCount").value(82))
+                .andExpect(jsonPath("$[2].id").value("patterns"))
+                .andExpect(jsonPath("$[2].title").value("Паттерны"))
+                .andExpect(jsonPath("$[2].exerciseCount").value(40));
 
         mvc.perform(get("/api/courses/no-such")).andExpect(status().isNotFound());
 
@@ -70,7 +73,9 @@ class CourseApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].title").value("From scratch to OOP"))
                 .andExpect(jsonPath("$[1].title").value("Data streams"))
-                .andExpect(jsonPath("$[1].follows").value("From scratch to OOP"));
+                .andExpect(jsonPath("$[1].follows").value("From scratch to OOP"))
+                .andExpect(jsonPath("$[2].title").value("Patterns"))
+                .andExpect(jsonPath("$[2].follows").value("From scratch to OOP"));
 
         mvc.perform(get("/api/lessons/types-var").header("Accept-Language", "en"))
                 .andExpect(status().isOk())

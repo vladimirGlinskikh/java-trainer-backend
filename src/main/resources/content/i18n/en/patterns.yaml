@@ -1,0 +1,1202 @@
+id: patterns
+title: Patterns
+summary: "Design techniques in Java. The course has one pattern so far, Strategy: one action and several rules, each rule living in its own object. You need classes and methods from the course “From scratch to OOP”. The next patterns will be added here."
+level: After OOP
+accent: violet
+follows: From scratch to OOP
+startLabel: Start with Strategy
+modules:
+  - id: pattern-choice
+    title: A growing choice
+    summary: One action is computed by different rules. An if chain gathers every rule in one method. Separate classes do not remove that list by themselves.
+    lessons:
+      - id: strategy-shipping
+        title: One operation, many rules
+        theory: |
+          Delivery of a parcel depends on the tariff. The input is the tariff name and the weight in grams. The output is a price in rubles. The numbers are integers, with no fractional part.
+
+          ```java
+          public static int delivery(String kind, int grams) {
+              if (kind.equals("pickup")) {
+                  return 0;
+              }
+              if (kind.equals("city")) {
+                  return 200 + grams / 100 * 10;
+              }
+              if (kind.equals("country")) {
+                  return 400 + grams / 100 * 25;
+              }
+              return -1;
+          }
+          ```
+
+          Pickup is free at any weight. The city tariff is 200 rubles plus another 10 rubles for every full 100 grams. The country tariff is 400 rubles plus 25 rubles for every full 100 grams. An unknown name returns −1.
+
+          Division and multiplication run from left to right. `grams / 100 * 10` is integer division by 100 first, then multiplication by 10. For 250 grams, `250 / 100` is 2, then `2 * 10` is 20. The city price is `200 + 20`, which is 220. Grams left over short of the next hundred do not affect the price. 50 grams on the country tariff give `400 + 0 * 25`, which is 400.
+
+          Every branch is the same operation: a price from a weight. Only the rule changes. A fourth tariff means a new branch in the same method, next to the others. A mistake in one formula sits against the others. A test of the method has to remember every name.
+
+          This kind of fork is a usual starting point. The Strategy pattern is about moving the rules into objects so the price calculation does not contain their list. First the list itself has to be visible.
+        exercises:
+          - id: strategy-shipping-1
+            type: CHOICE
+            prompt: What do the `pickup`, `city`, and `country` branches share?
+            explanation: |
+              Each branch answers one question: what delivery of this weight costs. The formula differs, not the operation. That is why one rule can later stand in for another.
+            choices:
+              - id: a
+                text: All three return the same price
+              - id: b
+                text: All three compute a delivery price from the weight, by different formulas
+              - id: c
+                text: All three change the parcel weight
+              - id: d
+                text: All three print the tariff name
+            correctId: b
+          - id: strategy-shipping-2
+            type: PREDICT
+            prompt: What does the fragment print? Division is integer division and runs from left to right.
+            explanation: |
+              `250 / 100` is 2, and `2 * 10` is 20. The city tariff is `200 + 20 = 220`.
+            code: |
+              public static int delivery(String kind, int grams) {
+                  if (kind.equals("pickup")) {
+                      return 0;
+                  }
+                  if (kind.equals("city")) {
+                      return 200 + grams / 100 * 10;
+                  }
+                  if (kind.equals("country")) {
+                      return 400 + grams / 100 * 25;
+                  }
+                  return -1;
+              }
+
+              System.out.println(delivery("city", 250));
+            answers:
+              - "220"
+          - id: strategy-shipping-3
+            type: PREDICT
+            prompt: What does the fragment print? `delivery` is the method from the lesson text.
+            explanation: |
+              50 grams do not make a full hundred: `50 / 100` is 0. The country tariff is `400 + 0 * 25 = 400`.
+            code: |
+              System.out.println(delivery("country", 50));
+            answers:
+              - "400"
+          - id: strategy-shipping-4
+            type: CHOICE
+            prompt: Where do you have to edit this method to add a fourth tariff?
+            explanation: |
+              The tariff list is the `if` branches inside `delivery`. A new tariff is a new branch in the same method. The weight and the `int` type do not change because of that.
+            choices:
+              - id: a
+                text: In the signature of `main`, even though the fragment has none
+              - id: b
+                text: As a new branch inside `delivery`
+              - id: c
+                text: Nowhere. The method will notice the new name by itself
+              - id: d
+                text: In the type of `grams`. It has to become `String`
+            correctId: b
+
+      - id: strategy-open
+        title: Classes do not hide the choice
+        theory: |
+          The formulas can move into separate classes. Each one gets a `price` method.
+
+          ```java
+          class City {
+              int price(int grams) {
+                  return 200 + grams / 100 * 10;
+              }
+          }
+
+          class Pickup {
+              int price(int grams) {
+                  return 0;
+              }
+          }
+          ```
+
+          The call still starts with a fork. Something has to decide which object to create.
+
+          ```java
+          public static int delivery(String kind, int grams) {
+              if (kind.equals("pickup")) {
+                  return new Pickup().price(grams);
+              }
+              if (kind.equals("city")) {
+                  return new City().price(grams);
+              }
+              if (kind.equals("country")) {
+                  return new Country().price(grams);
+              }
+              return -1;
+          }
+          ```
+
+          The formulas are no longer mixed together, and that is already better: the city tariff is read in the class `City`. The list of tariffs has not gone away. It moved into the `if`. A new tariff is a new class and a new branch. `delivery` still knows every name.
+
+          The calculation should not name the classes:
+
+          ```java
+          return tariff.price(grams);
+          ```
+
+          Until `Pickup` and `City` share a type, there is nowhere to declare that variable. Java does not unite classes just because a method name matches. A `Pickup` cannot be stored in a variable of type `City`.
+
+          In Java the shared type is an interface. The next lesson introduces it. Strategy rests on this move: a rule becomes an object, and the call site depends only on the shared method, not on the names of the concrete tariffs.
+        exercises:
+          - id: strategy-open-1
+            type: PREDICT
+            prompt: What does the fragment print?
+            explanation: |
+              A `City` object uses the same formula as the city branch. `250 / 100 * 10` is 20, and with the base the price is 220.
+            code: |
+              class City {
+                  int price(int grams) {
+                      return 200 + grams / 100 * 10;
+                  }
+              }
+
+              System.out.println(new City().price(250));
+            answers:
+              - "220"
+          - id: strategy-open-2
+            type: CHOICE
+            prompt: The formulas already live in `Pickup`, `City`, and `Country`. What still contains the full list of tariffs?
+            explanation: |
+              The classes store the formulas separately. The names of all three are still written in the `if` of `delivery`. A new tariff needs a new branch.
+            choices:
+              - id: a
+                text: Only the class `City`. Its formula lists the other tariffs
+              - id: b
+                text: The method `delivery`, which picks a class from the string
+              - id: c
+                text: The parameter `grams`. The name is encoded in it
+              - id: d
+                text: Nothing. After the move into classes the list disappears by itself
+            correctId: b
+          - id: strategy-open-3
+            type: CHOICE
+            prompt: Why can you not yet write `Tariff tariff = new City()` when the classes only have a method named `price`?
+            explanation: |
+              Matching method names do not create a shared type. A variable needs a declared type that can hold both `City` and `Pickup`. An interface defines that type.
+            choices:
+              - id: a
+                text: "`price` cannot have a parameter"
+              - id: b
+                text: "`new` is forbidden for a class with one method"
+              - id: c
+                text: There is no shared type yet. A matching method name does not create one
+              - id: d
+                text: "`City` has to be written as `String`"
+            correctId: c
+          - id: strategy-open-4
+            type: PREDICT
+            prompt: What does the fragment print? The class `City` is declared earlier in the lesson, and `delivery` selects it with `if`.
+            explanation: |
+              The `city` branch creates a `City` and calls `price(250)`. The result is still 220. Moving the formula into a class does not change the number while the choice stays in the `if`.
+            code: |
+              public static int delivery(String kind, int grams) {
+                  if (kind.equals("city")) {
+                      return new City().price(grams);
+                  }
+                  return -1;
+              }
+
+              System.out.println(delivery("city", 250));
+            answers:
+              - "220"
+
+  - id: pattern-contract
+    title: The contract
+    summary: An interface names the method every rule has. A class takes that contract with implements.
+    lessons:
+      - id: strategy-interface
+        title: The interface
+        theory: |
+          An interface describes methods without a body. One method is enough for a tariff.
+
+          ```java
+          public interface Tariff {
+              int price(int grams);
+          }
+          ```
+
+          The word `interface` starts the declaration. The method ends with a semicolon and has no braces: the interface does not say how to compute the price. It says the object has `price`, that the method takes a weight, and that it returns `int`.
+
+          A method of an interface is accessible to everyone, even when the word `public` is not written. This interface has no fields of its own for the weight or the base price. The numbers live in the class that takes on the contract.
+
+          `Tariff` is a type. A variable of that type holds an object of a class that fulfilled the contract. You cannot create an object of the interface itself: `new Tariff()` does not compile, because the interface has nothing that can compute a price.
+
+          ```java
+          Tariff tariff = new City();
+          int cost = tariff.price(250);
+          ```
+
+          The variable’s type is `Tariff`. The object’s type is `City`. The call goes through the interface method, and the method that runs is the one of the object stored in the variable. For 250 grams the city tariff still returns 220.
+
+          Later the same `Tariff` variable can hold a `Pickup` or any new tariff. Code that calls `price` does not need the name of the concrete class. That is the missing shared type from the previous lesson.
+        exercises:
+          - id: strategy-interface-1
+            type: CHOICE
+            prompt: Which line does not compile?
+            explanation: |
+              The interface has no body for `price`, so its object cannot be created. `new City()` is legal when `City` fulfills the `Tariff` contract. `tariff.price(250)` goes through that contract.
+            choices:
+              - id: a
+                text: "`Tariff tariff = new City();`"
+              - id: b
+                text: "`int cost = tariff.price(250);`"
+              - id: c
+                text: "`new Tariff()`"
+              - id: d
+                text: "`int price(int grams);` inside the interface"
+            correctId: c
+          - id: strategy-interface-2
+            type: PREDICT
+            prompt: What does the fragment print?
+            explanation: |
+              The `Tariff` variable holds a `City`. Its formula runs: `200 + 250 / 100 * 10` is 220.
+            code: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              class City implements Tariff {
+                  public int price(int grams) {
+                      return 200 + grams / 100 * 10;
+                  }
+              }
+
+              Tariff tariff = new City();
+              System.out.println(tariff.price(250));
+            answers:
+              - "220"
+          - id: strategy-interface-3
+            type: FILL
+            prompt: Fill in the declaration of an interface with a `price` method.
+            explanation: |
+              The word `interface` starts the contract. A method without a body ends with a semicolon, and this blank is the word `interface` itself.
+            template: "public ___ Tariff { int price(int grams); }"
+            blanks:
+              - ["interface"]
+          - id: strategy-interface-4
+            type: CHOICE
+            prompt: What does the variable type `Tariff tariff` guarantee?
+            explanation: |
+              Through a variable of type `Tariff` you can call `price(int)`. The object decides how the price is computed. The variable’s type does not name a class.
+            choices:
+              - id: a
+                text: The variable always holds a `City`
+              - id: b
+                text: The object has `price`, which takes a weight and returns `int`
+              - id: c
+                text: The price is always 200
+              - id: d
+                text: The interface itself stores the parcel weight
+            correctId: b
+
+      - id: strategy-implements
+        title: A class fulfills the contract
+        theory: |
+          A class takes an interface with the word `implements` and must declare every one of its methods. The signature matches: the name `price`, one `int` parameter, and an `int` result. In the class the method is written with `public`, because an interface method is accessible to everyone.
+
+          ```java
+          public class City implements Tariff {
+              @Override
+              public int price(int grams) {
+                  return 200 + grams / 100 * 10;
+              }
+          }
+          ```
+
+          `@Override` asks the compiler to check that the method really replaces a method of the interface. If the name is mistyped, for example `prise`, compilation stops on that marker. Without the marker the class still does not compile: the `Tariff` contract is left unfulfilled, and `prise` is a separate method. The marker catches the typo earlier.
+
+          Several classes can fulfill one contract. The bodies differ.
+
+          ```java
+          public class Country implements Tariff {
+              @Override
+              public int price(int grams) {
+                  return 400 + grams / 100 * 25;
+              }
+          }
+
+          public class Pickup implements Tariff {
+              @Override
+              public int price(int grams) {
+                  return 0;
+              }
+          }
+          ```
+
+          `Pickup` does not use the weight. The contract requires the parameter to be accepted, not necessarily read. Pickup returns 0 for any weight.
+
+          A class may store numbers of its own. A flat tariff remembers the price in a field and returns it from `price`. The weight takes no part. That class still fits in a variable of type `Tariff`: the caller only needs `price`.
+        exercises:
+          - id: strategy-implements-1
+            type: FILL
+            prompt: Fill in the header of the class that takes the `Tariff` contract.
+            explanation: |
+              The word `implements` ties the class to the interface. After it, the class must declare `price`.
+            template: "public class City ___ Tariff {"
+            blanks:
+              - ["implements"]
+          - id: strategy-implements-2
+            type: CHOICE
+            prompt: Why put `@Override` above `price`?
+            explanation: |
+              The marker checks the method against the contract. A typo in the name becomes a compilation error on the marker, instead of a separate new method.
+            choices:
+              - id: a
+                text: To make the method static
+              - id: b
+                text: So the compiler checks that the method replaces a method of the interface
+              - id: c
+                text: To forbid parameters
+              - id: d
+                text: So the price is printed at startup
+            correctId: b
+          - id: strategy-implements-3
+            type: PREDICT
+            prompt: What does the fragment print?
+            explanation: |
+              `Pickup` fulfills `Tariff` and returns 0 for any weight. The argument 500 does not affect the result.
+            code: |
+              class Pickup implements Tariff {
+                  public int price(int grams) {
+                      return 0;
+                  }
+              }
+
+              Tariff tariff = new Pickup();
+              System.out.println(tariff.price(500));
+            answers:
+              - "0"
+          - id: strategy-implements-4
+            type: CODE
+            prompt: |
+              `Flat` is a tariff with a fixed price. The constructor already stores it in the field `cost`. Fill in `price`: for any weight the method returns that price. For `new Flat(150)` and a weight of 10 or 900 the result is 150. For `new Flat(0)` the result is 0.
+            explanation: |
+              A flat tariff does not use the weight. The method returns the field: `return cost;`. The class fulfills `Tariff`, so the object can be held in a variable of type `Tariff`.
+            fileName: Flat.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class Flat implements Tariff {
+                  private int cost;
+
+                  public Flat(int cost) {
+                      this.cost = cost;
+                  }
+
+                  @Override
+                  public int price(int grams) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Flat(150).price(10), 150, "150");
+                      jt.Check.eq(new Flat(150).price(900), 150, "вес не влияет");
+                      jt.Check.eq(new Flat(0).price(1), 0, "ноль");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: pattern-strategy
+    title: Strategy
+    summary: The context keeps a strategy and calls it. The client supplies the object once. The strategy can be replaced without touching the rest of the order.
+    lessons:
+      - id: strategy-context
+        title: The context
+        theory: |
+          Strategy has four roles. An order and a tariff show all of them.
+
+          The strategy is the `Tariff` interface. A concrete strategy is a class such as `City` or `Pickup`. The context is the class `Order`: it stores a strategy and uses it. The client is the code that creates an order and supplies a concrete tariff. The client comes in the next lesson. This lesson is the context.
+
+          ```java
+          public class Order {
+              private Tariff tariff;
+
+              public Order(Tariff tariff) {
+                  this.tariff = tariff;
+              }
+
+              public int delivery(int grams) {
+                  return tariff.price(grams);
+              }
+          }
+          ```
+
+          `Order` does not contain the names `City` and `Pickup`. It only knows `price`. Two orders differ by the object that was passed to them.
+
+          ```java
+          Order city = new Order(new City());
+          System.out.println(city.delivery(250));
+
+          Order pickup = new Order(new Pickup());
+          System.out.println(pickup.delivery(250));
+          ```
+
+          The first line prints 220. The second prints 0. The `delivery` method is the same.
+
+          The context can add a part of the price of its own. Packaging costs 50 rubles and does not depend on the tariff.
+
+          ```java
+          public int total(int grams) {
+              return 50 + tariff.price(grams);
+          }
+          ```
+
+          For pickup the total is 50. For the city tariff at 250 grams the total is `50 + 220`, which is 270. The fifty rubles are not copied into every tariff: that rule belongs to the order, not to delivery. The tariff is still replaced as a whole.
+        exercises:
+          - id: strategy-context-1
+            type: PREDICT
+            prompt: What does the fragment print? `City` computes `200 + grams / 100 * 10`.
+            explanation: |
+              The order stores a `City` and passes the weight to `price`. `delivery(250)` is 220. The name `City` does not appear in `delivery`.
+            code: |
+              Order city = new Order(new City());
+              System.out.println(city.delivery(250));
+            answers:
+              - "220"
+          - id: strategy-context-2
+            type: PREDICT
+            prompt: What does the fragment print? `total` adds 50 to the tariff price. `Pickup` returns 0.
+            explanation: |
+              The tariff price is 0. Packaging sits in the order: `50 + 0 = 50`.
+            code: |
+              Order pickup = new Order(new Pickup());
+              System.out.println(pickup.total(250));
+            answers:
+              - "50"
+          - id: strategy-context-3
+            type: CHOICE
+            prompt: Where should the extra 50 rubles for packaging live?
+            explanation: |
+              Packaging is the same for every tariff. The context `Order` computes it. Writing 50 into every tariff class would make one shared extra something you edit in several places.
+            choices:
+              - id: a
+                text: Inside every tariff class, as the same line
+              - id: b
+                text: In the context `Order`, next to the call `tariff.price`
+              - id: c
+                text: In the interface `Tariff`, in the method declaration
+              - id: d
+                text: In the argument `grams`, by adding 50 to it
+            correctId: b
+          - id: strategy-context-4
+            type: CODE
+            prompt: |
+              In `Order` the constructor already stores the field `tariff`. Fill in `total`: add 50 to the tariff price for the given weight. The tariff comes from outside. The method must not name a concrete tariff.
+
+              For a tariff whose `price` always returns 200, `total(10)` is 250. For a tariff whose price is 0, the result is 50. For a tariff whose price is 1, the result is 51.
+            explanation: |
+              The context adds its own rule and delegates the rest: `return 50 + tariff.price(grams);`. The order class does not learn which tariff it was given.
+            fileName: Order.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class Order {
+                  private Tariff tariff;
+
+                  public Order(Tariff tariff) {
+                      this.tariff = tariff;
+                  }
+
+                  public int total(int grams) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Order(new Fixed(200)).total(10), 250, "200 и упаковка");
+                      jt.Check.eq(new Order(new Fixed(0)).total(10), 50, "только упаковка");
+                      jt.Check.eq(new Order(new Fixed(1)).total(0), 51, "1 и упаковка");
+                      jt.Check.ok();
+                  }
+              }
+
+              class Fixed implements Tariff {
+                  private int cost;
+
+                  Fixed(int cost) {
+                      this.cost = cost;
+                  }
+
+                  public int price(int grams) {
+                      return cost;
+                  }
+              }
+
+      - id: strategy-client
+        title: Who chooses the strategy
+        theory: |
+          The context must not choose a tariff from a string. The choice stays at the edge of the program, in the client. One method turns a name into an object.
+
+          ```java
+          static Tariff tariffOf(String kind) {
+              if (kind.equals("pickup")) {
+                  return new Pickup();
+              }
+              if (kind.equals("city")) {
+                  return new City();
+              }
+              if (kind.equals("country")) {
+                  return new Country();
+              }
+              return new Pickup();
+          }
+          ```
+
+          An unknown name in this example counts as pickup. After that there is no fork.
+
+          ```java
+          public static int delivery(String kind, int grams) {
+              return new Order(tariffOf(kind)).delivery(grams);
+          }
+          ```
+
+          `Order.delivery` is still a single call to `tariff.price`. The names `City` and `Country` live only in `tariffOf`.
+
+          A new tariff takes two things: a class with a different formula and one branch in `tariffOf`. The order’s method stays closed. Before, every new formula edited the method that also added packaging. Now the order’s own rules and the list of tariffs are apart.
+
+          Strategy does not delete the choice. It carries the choice away from the algorithm. Sometimes there is no string at all: the client already holds the object and writes `new Order(new Country())`. `tariffOf` is needed where the outside world sends a name, not an object.
+        exercises:
+          - id: strategy-client-1
+            type: PREDICT
+            prompt: What does the fragment print? `tariffOf("country")` returns a `Country`, whose price is `400 + grams / 100 * 25`. `Order.delivery` only calls `price`.
+            explanation: |
+              The client turns the string into an object. The order computes `price(50)`. There is no full hundred grams, so the total is 400.
+            code: |
+              System.out.println(delivery("country", 50));
+            answers:
+              - "400"
+          - id: strategy-client-2
+            type: CHOICE
+            prompt: Which code should not mention the class `City` by name?
+            explanation: |
+              `City` is a concrete strategy. Its name belongs in the client, in `tariffOf`. The context `Order` depends only on `Tariff`.
+            choices:
+              - id: a
+                text: The method `tariffOf`, which creates a tariff from a string
+              - id: b
+                text: The method `Order.delivery`, which computes the price
+              - id: c
+                text: The class `City` itself
+              - id: d
+                text: The call `new City()` in the client
+            correctId: b
+          - id: strategy-client-3
+            type: FILL
+            prompt: Fill in the client branch that returns the city tariff for the name `city`.
+            explanation: |
+              The client creates an object of a concrete strategy. The price stays in the order. Here only `new City()` is needed.
+            template: |
+              if (kind.equals("city")) {
+                  return ___;
+              }
+            blanks:
+              - ["new City()"]
+          - id: strategy-client-4
+            type: CODE
+            prompt: |
+              Fill in `tariffOf`. Return a `Pickup` for `pickup`, a `City` for `city`, and a `Country` for `country`. For any other name return a `Pickup`.
+
+              `delivery` already creates an order from the result of `tariffOf`. Do not rewrite it.
+
+              `delivery("city", 250)` is 220. `delivery("country", 50)` is 400. `delivery("pickup", 800)` and `delivery("other", 100)` are 0. `tariffOf("city").price(100)` is 210: that is a city-tariff object, not a finished branch inside `delivery`.
+            explanation: |
+              The choice by string sits in the client. `Order` receives a ready `Tariff`. An unknown name in this task is pickup, and its price is 0.
+            fileName: Solution.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              class Pickup implements Tariff {
+                  public int price(int grams) {
+                      return 0;
+                  }
+              }
+
+              class City implements Tariff {
+                  public int price(int grams) {
+                      return 200 + grams / 100 * 10;
+                  }
+              }
+
+              class Country implements Tariff {
+                  public int price(int grams) {
+                      return 400 + grams / 100 * 25;
+                  }
+              }
+
+              class Order {
+                  private Tariff tariff;
+
+                  Order(Tariff tariff) {
+                      this.tariff = tariff;
+                  }
+
+                  int delivery(int grams) {
+                      return tariff.price(grams);
+                  }
+              }
+
+              public class Solution {
+                  static Tariff tariffOf(String kind) {
+                      return new Pickup();
+                  }
+
+                  public static int delivery(String kind, int grams) {
+                      return new Order(tariffOf(kind)).delivery(grams);
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.delivery("city", 250), 220, "город");
+                      jt.Check.eq(Solution.delivery("country", 50), 400, "межгород");
+                      jt.Check.eq(Solution.delivery("pickup", 800), 0, "самовывоз");
+                      jt.Check.eq(Solution.delivery("other", 100), 0, "неизвестный");
+                      jt.Check.eq(Solution.tariffOf("city").price(100), 210, "объект города");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: strategy-swap
+        title: Replacing it at runtime
+        theory: |
+          A strategy can be replaced on an order that already exists. The rest of the order stays.
+
+          ```java
+          public class Order {
+              private Tariff tariff;
+              private int grams;
+
+              public Order(Tariff tariff, int grams) {
+                  this.tariff = tariff;
+                  this.grams = grams;
+              }
+
+              public void setTariff(Tariff tariff) {
+                  this.tariff = tariff;
+              }
+
+              public int delivery() {
+                  return tariff.price(grams);
+              }
+          }
+          ```
+
+          The weight is stored in a field. So is the tariff. `delivery` no longer takes arguments: both values already sit in the object.
+
+          ```java
+          Order order = new Order(new City(), 250);
+          System.out.println(order.delivery());
+          order.setTariff(new Pickup());
+          System.out.println(order.delivery());
+          ```
+
+          The first line prints 220. After `setTariff` the same order prints 0. The weight is still 250. Only the rule changed.
+
+          A fresh `Order` is worse than a setter here. The order already has a weight. If you create another order and forget to copy the weight, the calculation runs on the wrong data. The setter changes one field.
+
+          Before `price` is called, the field must hold an object. If `setTariff` is given `null`, the next `delivery` ends with `NullPointerException`: there is nothing to call the method on. In this course the field always holds a tariff.
+        exercises:
+          - id: strategy-swap-1
+            type: PREDICT
+            prompt: What does the fragment print? The tariff starts as `City` with weight 250, then it is changed to `Pickup`.
+            explanation: |
+              The first call computes the city price 220. `setTariff` supplies pickup, and the weight stays 250. The second call returns 0.
+            code: |
+              Order order = new Order(new City(), 250);
+              System.out.println(order.delivery());
+              order.setTariff(new Pickup());
+              System.out.println(order.delivery());
+            answers:
+              - "220\n0"
+          - id: strategy-swap-2
+            type: CHOICE
+            prompt: Why change the tariff with a setter instead of creating a new `Order`?
+            explanation: |
+              Besides the tariff, the order holds a weight. The setter replaces the rule and leaves the other fields. A new object would have to be assembled again.
+            choices:
+              - id: a
+                text: The setter erases both the weight and the tariff
+              - id: b
+                text: The other fields of the order, such as the weight, stay where they are
+              - id: c
+                text: The interface `Tariff` cannot be passed to a constructor a second time
+              - id: d
+                text: "`new` is forbidden after the constructor"
+            correctId: b
+          - id: strategy-swap-3
+            type: FILL
+            prompt: Fill in the body of `setTariff` so the order stores the new tariff in the field `tariff`.
+            explanation: |
+              The parameter and the field share a name. The field needs `this`: `this.tariff = tariff;`. Otherwise the parameter is assigned to itself and the field does not change.
+            template: "this.___ = tariff;"
+            blanks:
+              - ["tariff"]
+          - id: strategy-swap-4
+            type: CODE
+            prompt: |
+              Fill in `setTariff` and `delivery` on the order. The constructor already stores the tariff and the weight. `setTariff` replaces only the tariff. `delivery` returns the current tariff’s price for the stored weight.
+
+              An order whose tariff returns the weight itself, with weight 10, has `delivery` equal to 10. After `setTariff` to a tariff with a constant price of 5, the same order returns 5.
+            explanation: |
+              The setter writes the field: `this.tariff = tariff;`. The calculation reads both fields: `return tariff.price(grams);`. Changing the tariff does not touch the weight.
+            fileName: Order.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class Order {
+                  private Tariff tariff;
+                  private int grams;
+
+                  public Order(Tariff tariff, int grams) {
+                      this.tariff = tariff;
+                      this.grams = grams;
+                  }
+
+                  public void setTariff(Tariff tariff) {
+                  }
+
+                  public int delivery() {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      Order order = new Order(new Echo(), 10);
+                      jt.Check.eq(order.delivery(), 10, "вес из конструктора");
+                      order.setTariff(new Fixed(5));
+                      jt.Check.eq(order.delivery(), 5, "новый тариф");
+                      jt.Check.ok();
+                  }
+              }
+
+              class Echo implements Tariff {
+                  public int price(int grams) {
+                      return grams;
+                  }
+              }
+
+              class Fixed implements Tariff {
+                  private int cost;
+
+                  Fixed(int cost) {
+                      this.cost = cost;
+                  }
+
+                  public int price(int grams) {
+                      return cost;
+                  }
+              }
+
+  - id: pattern-practice
+    title: Practice and limits
+    summary: Where the choice stays, how the same shape appears in the standard library, and when a separate strategy only gets in the way.
+    lessons:
+      - id: strategy-edge
+        title: Where if stays
+        theory: |
+          An `if` inside one rule is a normal part of a formula. A different `if` gets in the way: the one that lists every rule at once.
+
+          Free delivery from a threshold is one rule. Below the threshold the price is constant. From the threshold up it is zero.
+
+          ```java
+          public class FreeOver implements Tariff {
+              private int under;
+              private int limit;
+
+              public FreeOver(int under, int limit) {
+                  this.under = under;
+                  this.limit = limit;
+              }
+
+              @Override
+              public int price(int grams) {
+                  if (grams >= limit) {
+                      return 0;
+                  }
+                  return under;
+              }
+          }
+          ```
+
+          For `new FreeOver(300, 1000)` a weight of 999 costs 300, and a weight of 1000 costs 0. The fork describes this tariff and knows nothing about city or country.
+
+          The same formula with different numbers does not have to be copied into two classes. City and country both computed `base + grams / 100 * perHundred`. Only the numbers differed.
+
+          ```java
+          public class PerHundred implements Tariff {
+              private int base;
+              private int perHundred;
+
+              public PerHundred(int base, int perHundred) {
+                  this.base = base;
+                  this.perHundred = perHundred;
+              }
+
+              @Override
+              public int price(int grams) {
+                  return base + grams / 100 * perHundred;
+              }
+          }
+          ```
+
+          `new PerHundred(200, 10)` is the city tariff. `new PerHundred(400, 25)` is the country tariff. This is still Strategy: different objects are placed in a `Tariff`. A separate class is worth writing when the formula itself differs, as with `Pickup` and `FreeOver`.
+
+          The resulting shape is this. Concrete strategies hold formulas and do not mention one another. The context calls `price` and may add something of its own, such as packaging. One client at the edge turns the input into an object. The list of rules lives only there.
+        exercises:
+          - id: strategy-edge-1
+            type: CHOICE
+            prompt: Which `if` belongs with Strategy?
+            explanation: |
+              The fork inside `FreeOver` describes one rule and does not list the other tariffs. The tariff list stays in the client.
+            choices:
+              - id: a
+                text: An `if` in the context that names `City`, `Pickup`, and `Country` in turn
+              - id: b
+                text: An `if` inside one tariff, when its own formula is built that way
+              - id: c
+                text: Every `if` is forbidden once an interface exists
+              - id: d
+                text: Only an `if` in the interface `Tariff`
+            correctId: b
+          - id: strategy-edge-2
+            type: PREDICT
+            prompt: What does the fragment print?
+            explanation: |
+              `PerHundred(200, 10)` repeats the city formula. `price(250)` is `200 + 2 * 10`, which is 220.
+            code: |
+              Tariff tariff = new PerHundred(200, 10);
+              System.out.println(tariff.price(250));
+            answers:
+              - "220"
+          - id: strategy-edge-3
+            type: PREDICT
+            prompt: What does the fragment print? `FreeOver(300, 1000)` charges 300 below the threshold and 0 from 1000 grams up.
+            explanation: |
+              999 is below the threshold, so the printout is 300. 1000 reaches the threshold, so the printout is 0.
+            code: |
+              Tariff tariff = new FreeOver(300, 1000);
+              System.out.println(tariff.price(999));
+              System.out.println(tariff.price(1000));
+            answers:
+              - "300\n0"
+          - id: strategy-edge-4
+            type: CODE
+            prompt: |
+              Fill in `price` in `PerHundred`. The price is `base + grams / 100 * perHundred`. Division is integer division. The constructor already fills the fields.
+
+              `new PerHundred(200, 10).price(250)` is 220. `new PerHundred(400, 25).price(50)` is 400. `new PerHundred(400, 25).price(200)` is 450. `new PerHundred(0, 0).price(1000)` is 0.
+            explanation: |
+              One formula and different numbers are one concrete strategy with fields. The method body is `return base + grams / 100 * perHundred;`.
+            fileName: PerHundred.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class PerHundred implements Tariff {
+                  private int base;
+                  private int perHundred;
+
+                  public PerHundred(int base, int perHundred) {
+                      this.base = base;
+                      this.perHundred = perHundred;
+                  }
+
+                  @Override
+                  public int price(int grams) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new PerHundred(200, 10).price(250), 220, "город");
+                      jt.Check.eq(new PerHundred(400, 25).price(50), 400, "маленький вес");
+                      jt.Check.eq(new PerHundred(400, 25).price(200), 450, "200 г");
+                      jt.Check.eq(new PerHundred(0, 0).price(1000), 0, "нули");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: strategy-comparator
+        title: Comparator in the library
+        theory: |
+          The standard library already contains Strategy as a ready-made interface. `java.util.Comparator` defines an ordering rule.
+
+          ```java
+          public interface Comparator<T> {
+              int compare(T a, T b);
+          }
+          ```
+
+          The letter `T` is the type of the values being compared. You substitute it when you implement the interface. `Comparator<String>` compares strings. `compare` returns a negative number when `a` should stand before `b`, zero when they are equal for this rule, and a positive number when `a` should stand after `b`.
+
+          `Integer.compare(x, y)` returns exactly −1, 0, or 1. For string lengths, subtracting `a.length() - b.length()` often has the same sign but not the same number: the difference of lengths can be −4. The contract cares about the sign. The exercises in this lesson want the result of `Integer.compare`.
+
+          ```java
+          import java.util.Comparator;
+
+          public class ByLength implements Comparator<String> {
+              @Override
+              public int compare(String a, String b) {
+                  return Integer.compare(a.length(), b.length());
+              }
+          }
+          ```
+
+          `Arrays.sort` takes an array and a comparator. The sort is the context. It does not know whether we compare length, alphabet, or something else. The rule arrives as an object.
+
+          ```java
+          String[] words = {"кот", "я", "дом"};
+          Arrays.sort(words, new ByLength());
+          System.out.println(words[0]);
+          System.out.println(words[1]);
+          System.out.println(words[2]);
+          ```
+
+          The lengths are 3, 1, and 3. «я» is the shortest. «кот» and «дом» have the same length, so the comparator treats them as equal. `Arrays.sort` for objects does not reorder equal elements, so «кот» stays before «дом». The printout is:
+
+          ```text
+          я
+          кот
+          дом
+          ```
+
+          The same strategy can be written as a lambda when the rule is short. The streams course treats lambdas on their own. Here it is enough to recognize the form.
+
+          ```java
+          Arrays.sort(words, (a, b) -> Integer.compare(a.length(), b.length()));
+          ```
+
+          The expression to the right of the comma is the rule object, not a branch inside `sort`. A named class and a lambda fill the same role of a concrete strategy.
+        exercises:
+          - id: strategy-comparator-1
+            type: PREDICT
+            prompt: What does the fragment print? `ByLength` compares lengths, and `Arrays.sort` for objects does not reorder equal elements.
+            explanation: |
+              The length of «я» is 1. The lengths of «кот» and «дом» are 3. «я» comes first. «кот» and «дом» are equal for the comparator and stay in their original order.
+            code: |
+              String[] words = {"кот", "я", "дом"};
+              Arrays.sort(words, new ByLength());
+              System.out.println(words[0]);
+              System.out.println(words[1]);
+              System.out.println(words[2]);
+            answers:
+              - "я\nкот\nдом"
+          - id: strategy-comparator-2
+            type: CHOICE
+            prompt: What roles do `Arrays.sort` and `ByLength` play?
+            explanation: |
+              `sort` uses someone else’s rule and does not contain the length comparison. `ByLength` is a concrete strategy. `Comparator` is the strategy interface.
+            choices:
+              - id: a
+                text: "`sort` is the concrete strategy, and `ByLength` is the context"
+              - id: b
+                text: "`sort` is the context, and `ByLength` is the concrete strategy"
+              - id: c
+                text: Both classes are the `Comparator` interface
+              - id: d
+                text: "`ByLength` stores a copy of the array and sorts it itself"
+            correctId: b
+          - id: strategy-comparator-3
+            type: CHOICE
+            prompt: What does a negative result of `compare(a, b)` mean?
+            explanation: |
+              A negative number places the first argument before the second. Zero leaves them equal for this rule. A positive number places the first argument after the second.
+            choices:
+              - id: a
+                text: "`a` stands before `b` in this order"
+              - id: b
+                text: "`a` and `b` are always equal in length"
+              - id: c
+                text: The sort must stop
+              - id: d
+                text: "`b` stands before `a`"
+            correctId: a
+          - id: strategy-comparator-4
+            type: CODE
+            prompt: |
+              Fill in `compare` in `ByLength`. A shorter string comes first. Return the result of `Integer.compare` on the lengths, not the difference of the lengths.
+
+              `compare("я", "котик")` is −1. `compare("кот", "дом")` is 0. `compare("дом", "я")` is 1. `compare("", "а")` is −1.
+            explanation: |
+              The lengths go to `Integer.compare`. It returns −1, 0, or 1. The difference of lengths for «я» and «котик» would be −4. The check expects −1.
+            fileName: ByLength.java
+            starter: |
+              import java.util.Comparator;
+
+              public class ByLength implements Comparator<String> {
+                  @Override
+                  public int compare(String a, String b) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      ByLength byLength = new ByLength();
+                      jt.Check.eq(byLength.compare("я", "котик"), -1, "короче");
+                      jt.Check.eq(byLength.compare("кот", "дом"), 0, "равные длины");
+                      jt.Check.eq(byLength.compare("дом", "я"), 1, "длиннее");
+                      jt.Check.eq(byLength.compare("", "а"), -1, "пустая строка");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: strategy-limits
+        title: When a strategy is unnecessary
+        theory: |
+          Strategy pays off when there are several rules, or when a new rule must not open a calculation that is already written. Otherwise it adds types without a gain.
+
+          One rule that nobody plans to change is a method. An interface, a rule class, and a context for a single formula spread five lines across three types.
+
+          The rules have to be one operation. `price(int grams)` takes a weight and returns a price. If one “rule” needs a city and another needs a date, those are different operations. The shared method then grows extra parameters that half of the implementations never read. Split those tasks instead of forcing them into one contract.
+
+          A short fork in one place does not have to become a pattern either. If a two-line branch appears once and no new rules are expected, an `if` is easier to read than a cluster of classes.
+
+          Strategy is often confused with the State pattern. Both keep an object behind an interface and can replace it. The difference is who chooses the next object. In Strategy the client chooses it: the user picked another tariff, and the program supplied another object. In State the context itself chooses the next object from its situation. A draft letter becomes “sent” after it is mailed, and the set of allowed actions changes without a separate choice from outside. State will be the next pattern in this course. Here it is enough not to call it a strategy change when the object decides for itself.
+
+          The pattern does not replace tests. Each concrete strategy is tested on its formula. The context is tested with a stand-in tariff whose price is known in advance, like the class `Fixed` in the exercises. The client that reads a string is tested on the known names and on an unknown one.
+
+          A discount and a delivery tariff together are two strategies on one context. The discount computes a new item price. The tariff computes delivery. The total adds them.
+
+          ```java
+          public int total(int price, int grams) {
+              return discount.apply(price) + tariff.price(grams);
+          }
+          ```
+
+          For a “half price” discount and a fixed delivery of 100, an order whose item price is 80 totals `40 + 100`, which is 140. Neither the discount nor the tariff knows about the other.
+        exercises:
+          - id: strategy-limits-1
+            type: CHOICE
+            prompt: When is Strategy not worth introducing?
+            explanation: |
+              One formula that does not change lives fine as a method. An interface and a context make sense when rules replace one another.
+            choices:
+              - id: a
+                text: When there are several rules and the calculation must not know their list
+              - id: b
+                text: When there is one formula and nobody plans to change it
+              - id: c
+                text: When the context must call a shared `price`
+              - id: d
+                text: When the client supplies different objects of one interface
+            correctId: b
+          - id: strategy-limits-2
+            type: CHOICE
+            prompt: How does Strategy differ from State?
+            explanation: |
+              The roles look alike: an interface and a replaceable object. In Strategy the client chooses the next object. In State the context itself chooses it from the situation.
+            choices:
+              - id: a
+                text: In Strategy the client chooses the rule object. In State the context itself chooses the next object
+              - id: b
+                text: State has no interface
+              - id: c
+                text: A strategy cannot be replaced after the constructor
+              - id: d
+                text: State stores a price formula. Strategy stores only strings
+            correctId: a
+          - id: strategy-limits-3
+            type: PREDICT
+            prompt: What does the fragment print? `Half.apply` divides the price by 2 with integer division. `Fixed.price` returns 100 for any weight. `Checkout.total` adds the discount and the tariff.
+            explanation: |
+              Half of 80 is 40. Delivery is 100. The sum is 140. The discount and the tariff do not call each other.
+            code: |
+              Checkout checkout = new Checkout(new Half(), new Fixed(100));
+              System.out.println(checkout.total(80, 10));
+            answers:
+              - "140"
+          - id: strategy-limits-4
+            type: CODE
+            prompt: |
+              Fill in `Checkout.total`. The total is the discount of the item price plus the tariff price for the weight: `discount.apply(price) + tariff.price(grams)`.
+
+              The `Half` discount divides the price by 2 with integer division, and the `Echo` tariff returns the weight. For a price of 80 and a weight of 10 the total is 50. The `Same` discount returns the price unchanged, and a tariff with a constant price of 100 gives 180 for the same arguments. `Half` and a tariff whose price is 0 give 2 for a price of 5.
+            explanation: |
+              The context adds two independent strategies and does not look inside their formulas: `return discount.apply(price) + tariff.price(grams);`.
+            fileName: Checkout.java
+            starter: |
+              interface Discount {
+                  int apply(int price);
+              }
+
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class Checkout {
+                  private Discount discount;
+                  private Tariff tariff;
+
+                  public Checkout(Discount discount, Tariff tariff) {
+                      this.discount = discount;
+                      this.tariff = tariff;
+                  }
+
+                  public int total(int price, int grams) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Checkout(new Half(), new Echo()).total(80, 10), 50, "половина и вес");
+                      jt.Check.eq(new Checkout(new Same(), new Fixed(100)).total(80, 10), 180, "цена и фикс");
+                      jt.Check.eq(new Checkout(new Half(), new Fixed(0)).total(5, 99), 2, "5/2 и ноль");
+                      jt.Check.ok();
+                  }
+              }
+
+              class Half implements Discount {
+                  public int apply(int price) {
+                      return price / 2;
+                  }
+              }
+
+              class Same implements Discount {
+                  public int apply(int price) {
+                      return price;
+                  }
+              }
+
+              class Echo implements Tariff {
+                  public int price(int grams) {
+                      return grams;
+                  }
+              }
+
+              class Fixed implements Tariff {
+                  private int cost;
+
+                  Fixed(int cost) {
+                      this.cost = cost;
+                  }
+
+                  public int price(int grams) {
+                      return cost;
+                  }
+              }

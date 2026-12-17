@@ -1,3 +1,4 @@
 courses:
   - oop.yaml
   - streams.yaml
+  - patterns.yaml

@@ -1,0 +1,1202 @@
+id: patterns
+title: Паттерны
+summary: "Приёмы проектирования на Java. Пока в курсе один паттерн — Стратегия: одно действие и несколько правил, каждое правило живёт в своём объекте. Нужны классы и методы из курса «С нуля до ООП». Следующие паттерны добавятся сюда же."
+level: После ООП
+accent: violet
+follows: С нуля до ООП
+startLabel: Начать со Стратегии
+modules:
+  - id: pattern-choice
+    title: Растущий выбор
+    summary: Одно действие считают по разным правилам. Цепочка if собирает все правила в одном методе, отдельные классы сами по себе этот список не убирают.
+    lessons:
+      - id: strategy-shipping
+        title: Одна операция, много правил
+        theory: |
+          Доставка посылки зависит от тарифа. На входе название тарифа и вес в граммах, на выходе цена в рублях. Целые числа, дробной части нет.
+
+          ```java
+          public static int delivery(String kind, int grams) {
+              if (kind.equals("pickup")) {
+                  return 0;
+              }
+              if (kind.equals("city")) {
+                  return 200 + grams / 100 * 10;
+              }
+              if (kind.equals("country")) {
+                  return 400 + grams / 100 * 25;
+              }
+              return -1;
+          }
+          ```
+
+          Самовывоз бесплатный при любом весе. Городской тариф: 200 рублей и ещё 10 рублей за каждые полные 100 граммов. Межгород: 400 рублей и 25 рублей за каждые полные 100 граммов. Неизвестное название даёт −1.
+
+          Деление и умножение выполняются слева направо. `grams / 100 * 10` — это сначала целое деление на 100, потом умножение на 10. Для 250 граммов `250 / 100` равно 2, затем `2 * 10` равно 20. Городская цена: `200 + 20`, то есть 220. Остаток граммов, который не добрал до следующей сотни, в цену не входит. 50 граммов межгорода дают `400 + 0 * 25`, то есть 400.
+
+          Во всех ветках одна и та же операция: по весу получить цену. Меняется только правило. Четвёртый тариф означает новую ветку в том же методе, рядом с остальными. Ошибка в одной формуле стоит вплотную к другим. Проверка метода обязана помнить каждое название.
+
+          Такая развилка — обычное начало. Паттерн Стратегия про то, как разнести правила по объектам, чтобы расчёт цены не содержал их список. Сначала важно увидеть сам список.
+        exercises:
+          - id: strategy-shipping-1
+            type: CHOICE
+            prompt: Что общего у веток `pickup`, `city` и `country`?
+            explanation: |
+              Каждая ветка отвечает на один вопрос: сколько стоит доставка этого веса. Отличается формула, не операция. Поэтому правила позже можно подставить одно вместо другого.
+            choices:
+              - id: a
+                text: Все три возвращают одну и ту же цену
+              - id: b
+                text: Все три считают цену доставки по весу, но разными формулами
+              - id: c
+                text: Все три меняют вес посылки
+              - id: d
+                text: Все три печатают название тарифа
+            correctId: b
+          - id: strategy-shipping-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Деление целое и идёт слева направо.
+            explanation: |
+              `250 / 100` равно 2, `2 * 10` равно 20. Городской тариф: `200 + 20 = 220`.
+            code: |
+              public static int delivery(String kind, int grams) {
+                  if (kind.equals("pickup")) {
+                      return 0;
+                  }
+                  if (kind.equals("city")) {
+                      return 200 + grams / 100 * 10;
+                  }
+                  if (kind.equals("country")) {
+                      return 400 + grams / 100 * 25;
+                  }
+                  return -1;
+              }
+
+              System.out.println(delivery("city", 250));
+            answers:
+              - "220"
+          - id: strategy-shipping-3
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Метод `delivery` тот же, что в теории урока.
+            explanation: |
+              50 граммов не набирают ни одной сотни: `50 / 100` равно 0. Межгород: `400 + 0 * 25 = 400`.
+            code: |
+              System.out.println(delivery("country", 50));
+            answers:
+              - "400"
+          - id: strategy-shipping-4
+            type: CHOICE
+            prompt: Куда придётся внести правку, чтобы добавить четвёртый тариф в этот метод?
+            explanation: |
+              Список тарифов записан ветками `if` внутри `delivery`. Новый тариф — новая ветка в том же методе. Сам по себе вес и тип `int` от этого не меняются.
+            choices:
+              - id: a
+                text: В сигнатуру `main`, даже если её нет в фрагменте
+              - id: b
+                text: Новой веткой внутри `delivery`
+              - id: c
+                text: Никуда, метод сам увидит новое название
+              - id: d
+                text: В тип переменной `grams`, его нужно сделать `String`
+            correctId: b
+
+      - id: strategy-open
+        title: Классы правила не прячут
+        theory: |
+          Формулы можно вынести в отдельные классы. У каждого будет метод `price`.
+
+          ```java
+          class City {
+              int price(int grams) {
+                  return 200 + grams / 100 * 10;
+              }
+          }
+
+          class Pickup {
+              int price(int grams) {
+                  return 0;
+              }
+          }
+          ```
+
+          Вызов всё равно начинается с развилки. Кто-то должен решить, какой объект создать.
+
+          ```java
+          public static int delivery(String kind, int grams) {
+              if (kind.equals("pickup")) {
+                  return new Pickup().price(grams);
+              }
+              if (kind.equals("city")) {
+                  return new City().price(grams);
+              }
+              if (kind.equals("country")) {
+                  return new Country().price(grams);
+              }
+              return -1;
+          }
+          ```
+
+          Формулы больше не лежат вперемешку, и это уже лучше: городской тариф читается в классе `City`. Список тарифов никуда не делся. Он переехал в `if`. Новый тариф — новый класс и новая ветка. Метод `delivery` по-прежнему знает все имена.
+
+          Хотелось бы, чтобы расчёт не называл классы:
+
+          ```java
+          return tariff.price(grams);
+          ```
+
+          Пока у `Pickup` и `City` нет общего типа, такую переменную не объявить. Одинаковое имя метода Java само не объединяет. Класс `Pickup` нельзя записать в переменную типа `City`.
+
+          Общий тип в Java задаёт интерфейс. Следующий урок его вводит. Паттерн Стратегия опирается именно на этот ход: правило становится объектом, а место вызова зависит только от общего метода, не от имён конкретных тарифов.
+        exercises:
+          - id: strategy-open-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              Объект `City` считает ту же формулу, что и ветка городского тарифа. `250 / 100 * 10` равно 20, вместе с базой получается 220.
+            code: |
+              class City {
+                  int price(int grams) {
+                      return 200 + grams / 100 * 10;
+                  }
+              }
+
+              System.out.println(new City().price(250));
+            answers:
+              - "220"
+          - id: strategy-open-2
+            type: CHOICE
+            prompt: Формулы уже лежат в классах `Pickup`, `City` и `Country`. Что всё ещё содержит полный список тарифов?
+            explanation: |
+              Классы хранят формулы по отдельности. Имена всех трёх по-прежнему записаны в `if` метода `delivery`. Новый тариф требует новой ветки.
+            choices:
+              - id: a
+                text: Только класс `City`, в его формуле перечислены остальные тарифы
+              - id: b
+                text: Метод `delivery`, который по строке выбирает класс
+              - id: c
+                text: Параметр `grams`, в нём закодировано название
+              - id: d
+                text: Ничто, после выноса в классы список исчезает сам
+            correctId: b
+          - id: strategy-open-3
+            type: CHOICE
+            prompt: Почему строку `Tariff tariff = new City()` пока нельзя написать, если классам дан только метод `price`?
+            explanation: |
+              Совпадение имён методов не создаёт общий тип. Переменной нужен объявленный тип, в который можно положить и `City`, и `Pickup`. Этот тип задаёт интерфейс.
+            choices:
+              - id: a
+                text: У `price` не может быть параметра
+              - id: b
+                text: "`new` запрещён для классов с одним методом"
+              - id: c
+                text: Общего типа ещё нет, одинаковое имя метода его не создаёт
+              - id: d
+                text: "`City` обязан быть записан как `String`"
+            correctId: c
+          - id: strategy-open-4
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Класс `City` объявлен выше по уроку, метод `delivery` выбирает его через `if`.
+            explanation: |
+              Ветка `city` создаёт `City` и вызывает `price(250)`. Результат тот же, 220. Вынос формулы в класс не меняет число, пока выбор остаётся в `if`.
+            code: |
+              public static int delivery(String kind, int grams) {
+                  if (kind.equals("city")) {
+                      return new City().price(grams);
+                  }
+                  return -1;
+              }
+
+              System.out.println(delivery("city", 250));
+            answers:
+              - "220"
+
+  - id: pattern-contract
+    title: Контракт
+    summary: Интерфейс называет метод, который есть у каждого правила. Класс берёт этот контракт словом implements.
+    lessons:
+      - id: strategy-interface
+        title: Интерфейс
+        theory: |
+          Интерфейс описывает методы без тела. Для тарифа достаточен один.
+
+          ```java
+          public interface Tariff {
+              int price(int grams);
+          }
+          ```
+
+          Слово `interface` начинает объявление. Метод заканчивается точкой с запятой, фигурных скобок у него нет: интерфейс не говорит, как считать цену. Он говорит, что у объекта есть `price` и что метод принимает вес и возвращает `int`.
+
+          Метод интерфейса доступен всем, даже если слово `public` не написано. Своих полей с весом или базовой ценой у этого интерфейса нет. Числа хранит класс, который возьмёт контракт на себя.
+
+          `Tariff` — это тип. Переменная такого типа держит объект класса, который выполнил контракт. Создать объект самого интерфейса нельзя: `new Tariff()` не компилируется, потому что считать цену в интерфейсе нечем.
+
+          ```java
+          Tariff tariff = new City();
+          int cost = tariff.price(250);
+          ```
+
+          Тип переменной — `Tariff`. Тип объекта — `City`. Вызов идёт по методу интерфейса, а выполняется метод того объекта, который в переменной лежит. Для 250 граммов городской тариф по-прежнему даёт 220.
+
+          В переменную `Tariff` позже встанет и `Pickup`, и любой новый тариф. Коду, который вызывает `price`, имя конкретного класса не нужно. Это и есть недостающий общий тип из прошлого урока.
+        exercises:
+          - id: strategy-interface-1
+            type: CHOICE
+            prompt: Какая строка не компилируется?
+            explanation: |
+              У интерфейса нет тела `price`, создать его объект нельзя. `new City()` законен, когда `City` выполняет контракт `Tariff`. Вызов `tariff.price(250)` идёт через этот контракт.
+            choices:
+              - id: a
+                text: "`Tariff tariff = new City();`"
+              - id: b
+                text: "`int cost = tariff.price(250);`"
+              - id: c
+                text: "`new Tariff()`"
+              - id: d
+                text: "`int price(int grams);` внутри интерфейса"
+            correctId: c
+          - id: strategy-interface-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              В переменной типа `Tariff` лежит `City`. Вызывается его формула: `200 + 250 / 100 * 10` равно 220.
+            code: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              class City implements Tariff {
+                  public int price(int grams) {
+                      return 200 + grams / 100 * 10;
+                  }
+              }
+
+              Tariff tariff = new City();
+              System.out.println(tariff.price(250));
+            answers:
+              - "220"
+          - id: strategy-interface-3
+            type: FILL
+            prompt: Допишите объявление интерфейса с методом `price`.
+            explanation: |
+              Контракт начинает слово `interface`. Метод без тела заканчивается точкой с запятой, но в этом пропуске не хватает самого слова `interface`.
+            template: "public ___ Tariff { int price(int grams); }"
+            blanks:
+              - ["interface"]
+          - id: strategy-interface-4
+            type: CHOICE
+            prompt: Что гарантирует тип переменной `Tariff tariff`?
+            explanation: |
+              Через переменную типа `Tariff` можно вызвать `price(int)`. Как именно посчитана цена, решает объект. Имени класса в типе переменной нет.
+            choices:
+              - id: a
+                text: В переменной всегда лежит именно `City`
+              - id: b
+                text: У объекта есть `price`, который принимает вес и возвращает `int`
+              - id: c
+                text: Цена всегда равна 200
+              - id: d
+                text: Интерфейс сам хранит вес посылки
+            correctId: b
+
+      - id: strategy-implements
+        title: Класс выполняет контракт
+        theory: |
+          Класс берёт интерфейс словом `implements` и обязан объявить все его методы. Сигнатура совпадает: имя `price`, один параметр `int`, результат `int`. В классе метод пишут с `public`, потому что метод интерфейса доступен всем.
+
+          ```java
+          public class City implements Tariff {
+              @Override
+              public int price(int grams) {
+                  return 200 + grams / 100 * 10;
+              }
+          }
+          ```
+
+          `@Override` просит компилятор проверить, что метод действительно заменяет метод интерфейса. Если имя набрано с ошибкой, например `prise`, компиляция останавливается на этой пометке. Без пометки класс тоже не соберётся: контракт `Tariff` останется невыполненным, а `prise` будет отдельным методом. Пометка ловит опечатку раньше.
+
+          Несколько классов выполняют один контракт. Тела разные.
+
+          ```java
+          public class Country implements Tariff {
+              @Override
+              public int price(int grams) {
+                  return 400 + grams / 100 * 25;
+              }
+          }
+
+          public class Pickup implements Tariff {
+              @Override
+              public int price(int grams) {
+                  return 0;
+              }
+          }
+          ```
+
+          `Pickup` не использует вес. Контракт требует принять параметр, а не обязательно прочитать его. Для любого веса самовывоз возвращает 0.
+
+          Класс может хранить собственные числа. Фиксированный тариф запоминает цену в поле и отдаёт её из `price`. Вес снова не участвует. Такой класс тоже подходит для переменной типа `Tariff`: вызывающему нужен только `price`.
+        exercises:
+          - id: strategy-implements-1
+            type: FILL
+            prompt: Допишите заголовок класса, который берёт контракт `Tariff`.
+            explanation: |
+              Слово `implements` связывает класс с интерфейсом. После него класс обязан объявить `price`.
+            template: "public class City ___ Tariff {"
+            blanks:
+              - ["implements"]
+          - id: strategy-implements-2
+            type: CHOICE
+            prompt: Зачем над `price` ставят `@Override`?
+            explanation: |
+              Пометка сверяет метод с контрактом. Опечатка в имени становится ошибкой компиляции на самой пометке, а не отдельным новым методом.
+            choices:
+              - id: a
+                text: Чтобы метод стал статическим
+              - id: b
+                text: Чтобы компилятор проверил, что метод заменяет метод интерфейса
+              - id: c
+                text: Чтобы запретить параметры
+              - id: d
+                text: Чтобы цена печаталась при запуске
+            correctId: b
+          - id: strategy-implements-3
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `Pickup` выполняет `Tariff` и возвращает 0 при любом весе. Аргумент 500 на результат не влияет.
+            code: |
+              class Pickup implements Tariff {
+                  public int price(int grams) {
+                      return 0;
+                  }
+              }
+
+              Tariff tariff = new Pickup();
+              System.out.println(tariff.price(500));
+            answers:
+              - "0"
+          - id: strategy-implements-4
+            type: CODE
+            prompt: |
+              Класс `Flat` — тариф с фиксированной ценой. Конструктор уже сохраняет её в поле `cost`. Допишите `price`: для любого веса метод возвращает эту цену. Для `new Flat(150)` и веса 10 или 900 результат равен 150. Для `new Flat(0)` результат равен 0.
+            explanation: |
+              Фиксированному тарифу вес не нужен. Метод возвращает поле: `return cost;`. Класс выполняет `Tariff`, поэтому объект можно держать в переменной типа `Tariff`.
+            fileName: Flat.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class Flat implements Tariff {
+                  private int cost;
+
+                  public Flat(int cost) {
+                      this.cost = cost;
+                  }
+
+                  @Override
+                  public int price(int grams) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Flat(150).price(10), 150, "150");
+                      jt.Check.eq(new Flat(150).price(900), 150, "вес не влияет");
+                      jt.Check.eq(new Flat(0).price(1), 0, "ноль");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: pattern-strategy
+    title: Стратегия
+    summary: Контекст хранит стратегию и вызывает её. Клиент один раз подставляет нужный объект. Стратегию можно сменить, не трогая остальные данные заказа.
+    lessons:
+      - id: strategy-context
+        title: Контекст
+        theory: |
+          У паттерна Стратегия четыре роли. Их видно на заказе и тарифе.
+
+          Стратегия — интерфейс `Tariff`. Конкретная стратегия — класс вроде `City` или `Pickup`. Контекст — класс `Order`: он хранит стратегию и пользуется ей. Клиент — код, который создаёт заказ и подставляет конкретный тариф. Клиента разберём в следующем уроке. Здесь контекст.
+
+          ```java
+          public class Order {
+              private Tariff tariff;
+
+              public Order(Tariff tariff) {
+                  this.tariff = tariff;
+              }
+
+              public int delivery(int grams) {
+                  return tariff.price(grams);
+              }
+          }
+          ```
+
+          `Order` не содержит имён `City` и `Pickup`. Он знает только `price`. Два заказа отличаются объектом, который им передали.
+
+          ```java
+          Order city = new Order(new City());
+          System.out.println(city.delivery(250));
+
+          Order pickup = new Order(new Pickup());
+          System.out.println(pickup.delivery(250));
+          ```
+
+          Первая печать — 220. Вторая — 0. Метод `delivery` один и тот же.
+
+          Контекст может добавить собственную часть цены. Упаковка стоит 50 рублей и не зависит от тарифа.
+
+          ```java
+          public int total(int grams) {
+              return 50 + tariff.price(grams);
+          }
+          ```
+
+          Для самовывоза итог равен 50. Для города при 250 граммах итог равен `50 + 220`, то есть 270. Пятьдесят рублей не копируют в каждый тариф: это правило заказа, а не правило доставки. Тариф по-прежнему подменяется целиком.
+        exercises:
+          - id: strategy-context-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `City` считает `200 + grams / 100 * 10`.
+            explanation: |
+              Заказ хранит `City` и передаёт вес в `price`. `delivery(250)` равно 220. Имени `City` в методе `delivery` нет.
+            code: |
+              Order city = new Order(new City());
+              System.out.println(city.delivery(250));
+            answers:
+              - "220"
+          - id: strategy-context-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `total` добавляет 50 к цене тарифа. `Pickup` возвращает 0.
+            explanation: |
+              Цена тарифа равна 0. Упаковка сидит в заказе: `50 + 0 = 50`.
+            code: |
+              Order pickup = new Order(new Pickup());
+              System.out.println(pickup.total(250));
+            answers:
+              - "50"
+          - id: strategy-context-3
+            type: CHOICE
+            prompt: Где должна жить доплата 50 рублей за упаковку?
+            explanation: |
+              Упаковка одинакова для всех тарифов. Её считает контекст `Order`. Если записать 50 в каждый класс тарифа, общую доплату придётся править в нескольких местах.
+            choices:
+              - id: a
+                text: Внутри каждого класса тарифа, одной и той же строкой
+              - id: b
+                text: В контексте `Order`, рядом с вызовом `tariff.price`
+              - id: c
+                text: В интерфейсе `Tariff`, в объявлении метода
+              - id: d
+                text: В аргументе `grams`, его увеличивают на 50
+            correctId: b
+          - id: strategy-context-4
+            type: CODE
+            prompt: |
+              В классе `Order` поле `tariff` уже запоминается конструктором. Допишите `total`: к цене тарифа для переданного веса прибавляется 50. Тариф приходит извне, имён конкретных тарифов в методе быть не должно.
+
+              Для тарифа, чей `price` всегда возвращает 200, `total(10)` равен 250. Для тарифа с ценой 0 результат равен 50. Для тарифа с ценой 1 результат равен 51.
+            explanation: |
+              Контекст добавляет своё правило и делегирует остальное: `return 50 + tariff.price(grams);`. Класс заказа не узнаёт, какой именно тариф ему передали.
+            fileName: Order.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class Order {
+                  private Tariff tariff;
+
+                  public Order(Tariff tariff) {
+                      this.tariff = tariff;
+                  }
+
+                  public int total(int grams) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Order(new Fixed(200)).total(10), 250, "200 и упаковка");
+                      jt.Check.eq(new Order(new Fixed(0)).total(10), 50, "только упаковка");
+                      jt.Check.eq(new Order(new Fixed(1)).total(0), 51, "1 и упаковка");
+                      jt.Check.ok();
+                  }
+              }
+
+              class Fixed implements Tariff {
+                  private int cost;
+
+                  Fixed(int cost) {
+                      this.cost = cost;
+                  }
+
+                  public int price(int grams) {
+                      return cost;
+                  }
+              }
+
+      - id: strategy-client
+        title: Кто выбирает стратегию
+        theory: |
+          Контекст не должен выбирать тариф по строке. Выбор остаётся на краю программы, в клиенте. Один метод переводит название в объект.
+
+          ```java
+          static Tariff tariffOf(String kind) {
+              if (kind.equals("pickup")) {
+                  return new Pickup();
+              }
+              if (kind.equals("city")) {
+                  return new City();
+              }
+              if (kind.equals("country")) {
+                  return new Country();
+              }
+              return new Pickup();
+          }
+          ```
+
+          Неизвестное название в этом примере считается самовывозом. Дальше развилки нет.
+
+          ```java
+          public static int delivery(String kind, int grams) {
+              return new Order(tariffOf(kind)).delivery(grams);
+          }
+          ```
+
+          `Order.delivery` по-прежнему состоит из одного вызова `tariff.price`. Имена `City` и `Country` живут только в `tariffOf`.
+
+          Новый тариф требует две вещи: класс с другой формулой и одну ветку в `tariffOf`. Метод заказа не открывают. Раньше каждая новая формула правила метод, который ещё и складывал упаковку. Теперь правила заказа и список тарифов разведены.
+
+          Стратегия не уничтожает выбор. Она уносит его от алгоритма. Иногда строки нет вообще: клиент уже держит нужный объект и пишет `new Order(new Country())`. Метод `tariffOf` нужен там, где снаружи приходит название, а не объект.
+        exercises:
+          - id: strategy-client-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `tariffOf("country")` возвращает `Country`, его цена — `400 + grams / 100 * 25`. `Order.delivery` только вызывает `price`.
+            explanation: |
+              Клиент превращает строку в объект. Заказ считает `price(50)`. Сотни граммов не набралось, итог равен 400.
+            code: |
+              System.out.println(delivery("country", 50));
+            answers:
+              - "400"
+          - id: strategy-client-2
+            type: CHOICE
+            prompt: Какой код не должен упоминать класс `City` по имени?
+            explanation: |
+              `City` — конкретная стратегия. Её имя уместно в клиенте, в `tariffOf`. Контекст `Order` зависит только от `Tariff`.
+            choices:
+              - id: a
+                text: Метод `tariffOf`, который по строке создаёт тариф
+              - id: b
+                text: Метод `Order.delivery`, который считает цену
+              - id: c
+                text: Сам класс `City`
+              - id: d
+                text: Вызов `new City()` в клиенте
+            correctId: b
+          - id: strategy-client-3
+            type: FILL
+            prompt: Допишите ветку клиента, которая за название `city` возвращает городской тариф.
+            explanation: |
+              Клиент создаёт объект конкретной стратегии. Расчёт цены остаётся в заказе, здесь нужно только `new City()`.
+            template: |
+              if (kind.equals("city")) {
+                  return ___;
+              }
+            blanks:
+              - ["new City()"]
+          - id: strategy-client-4
+            type: CODE
+            prompt: |
+              Допишите `tariffOf`. Для `pickup` верните `Pickup`, для `city` — `City`, для `country` — `Country`. Для любого другого названия верните `Pickup`.
+
+              Метод `delivery` уже создаёт заказ из результата `tariffOf`. Его не переписывайте.
+
+              `delivery("city", 250)` равен 220. `delivery("country", 50)` равен 400. `delivery("pickup", 800)` и `delivery("other", 100)` равны 0. `tariffOf("city").price(100)` равен 210: это объект городского тарифа, а не готовая ветка внутри `delivery`.
+            explanation: |
+              Выбор по строке стоит в клиенте. `Order` получает уже готовый `Tariff`. Неизвестное название в условии задачи — самовывоз, его цена 0.
+            fileName: Solution.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              class Pickup implements Tariff {
+                  public int price(int grams) {
+                      return 0;
+                  }
+              }
+
+              class City implements Tariff {
+                  public int price(int grams) {
+                      return 200 + grams / 100 * 10;
+                  }
+              }
+
+              class Country implements Tariff {
+                  public int price(int grams) {
+                      return 400 + grams / 100 * 25;
+                  }
+              }
+
+              class Order {
+                  private Tariff tariff;
+
+                  Order(Tariff tariff) {
+                      this.tariff = tariff;
+                  }
+
+                  int delivery(int grams) {
+                      return tariff.price(grams);
+                  }
+              }
+
+              public class Solution {
+                  static Tariff tariffOf(String kind) {
+                      return new Pickup();
+                  }
+
+                  public static int delivery(String kind, int grams) {
+                      return new Order(tariffOf(kind)).delivery(grams);
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Solution.delivery("city", 250), 220, "город");
+                      jt.Check.eq(Solution.delivery("country", 50), 400, "межгород");
+                      jt.Check.eq(Solution.delivery("pickup", 800), 0, "самовывоз");
+                      jt.Check.eq(Solution.delivery("other", 100), 0, "неизвестный");
+                      jt.Check.eq(Solution.tariffOf("city").price(100), 210, "объект города");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: strategy-swap
+        title: Смена на ходу
+        theory: |
+          Стратегию можно заменить у уже созданного заказа. Остальные данные заказа остаются.
+
+          ```java
+          public class Order {
+              private Tariff tariff;
+              private int grams;
+
+              public Order(Tariff tariff, int grams) {
+                  this.tariff = tariff;
+                  this.grams = grams;
+              }
+
+              public void setTariff(Tariff tariff) {
+                  this.tariff = tariff;
+              }
+
+              public int delivery() {
+                  return tariff.price(grams);
+              }
+          }
+          ```
+
+          Вес записан в поле. Тариф тоже. `delivery` больше не принимает аргументов: оба значения уже лежат в объекте.
+
+          ```java
+          Order order = new Order(new City(), 250);
+          System.out.println(order.delivery());
+          order.setTariff(new Pickup());
+          System.out.println(order.delivery());
+          ```
+
+          Первая строка печатает 220. После `setTariff` тот же заказ печатает 0. Вес по-прежнему 250, сменилось только правило.
+
+          Новый `Order` здесь хуже сеттера. У заказа уже есть вес. Если создать другой заказ и забыть перенести вес, расчёт пойдёт по чужим данным. Сеттер меняет одно поле.
+
+          Перед вызовом `price` в поле должен лежать объект. Если передать в `setTariff` значение `null`, следующий `delivery` закончится `NullPointerException`: вызывать метод не у чего. В примерах курса в поле всегда лежит тариф.
+        exercises:
+          - id: strategy-swap-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Сначала тариф `City` и вес 250, затем тариф меняют на `Pickup`.
+            explanation: |
+              Первый вызов считает городскую цену 220. `setTariff` подставляет самовывоз, вес остаётся 250. Второй вызов возвращает 0.
+            code: |
+              Order order = new Order(new City(), 250);
+              System.out.println(order.delivery());
+              order.setTariff(new Pickup());
+              System.out.println(order.delivery());
+            answers:
+              - "220\n0"
+          - id: strategy-swap-2
+            type: CHOICE
+            prompt: Зачем менять тариф сеттером, а не создавать новый `Order`?
+            explanation: |
+              В заказе кроме тарифа лежит вес. Сеттер заменяет правило и оставляет остальные поля. Новый объект пришлось бы собирать заново.
+            choices:
+              - id: a
+                text: Сеттер стирает и вес, и тариф
+              - id: b
+                text: Остальные поля заказа, например вес, остаются на месте
+              - id: c
+                text: Интерфейс `Tariff` нельзя передать в конструктор второй раз
+              - id: d
+                text: "`new` после конструктора запрещён"
+            correctId: b
+          - id: strategy-swap-3
+            type: FILL
+            prompt: Допишите тело `setTariff`, чтобы заказ запомнил новый тариф в поле `tariff`.
+            explanation: |
+              Параметр и поле названы одинаково. Полю нужен `this`: `this.tariff = tariff;`. Иначе параметр записывается сам в себя, а поле не меняется.
+            template: "this.___ = tariff;"
+            blanks:
+              - ["tariff"]
+          - id: strategy-swap-4
+            type: CODE
+            prompt: |
+              Допишите `setTariff` и `delivery` у заказа. Конструктор уже сохраняет тариф и вес. `setTariff` заменяет только тариф. `delivery` возвращает цену текущего тарифа для сохранённого веса.
+
+              Заказ с тарифом, который возвращает сам вес, и с весом 10 даёт `delivery` равный 10. После `setTariff` на тариф с постоянной ценой 5 тот же заказ даёт 5.
+            explanation: |
+              Сеттер записывает поле: `this.tariff = tariff;`. Расчёт читает оба поля: `return tariff.price(grams);`. Вес при смене тарифа не трогают.
+            fileName: Order.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class Order {
+                  private Tariff tariff;
+                  private int grams;
+
+                  public Order(Tariff tariff, int grams) {
+                      this.tariff = tariff;
+                      this.grams = grams;
+                  }
+
+                  public void setTariff(Tariff tariff) {
+                  }
+
+                  public int delivery() {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      Order order = new Order(new Echo(), 10);
+                      jt.Check.eq(order.delivery(), 10, "вес из конструктора");
+                      order.setTariff(new Fixed(5));
+                      jt.Check.eq(order.delivery(), 5, "новый тариф");
+                      jt.Check.ok();
+                  }
+              }
+
+              class Echo implements Tariff {
+                  public int price(int grams) {
+                      return grams;
+                  }
+              }
+
+              class Fixed implements Tariff {
+                  private int cost;
+
+                  Fixed(int cost) {
+                      this.cost = cost;
+                  }
+
+                  public int price(int grams) {
+                      return cost;
+                  }
+              }
+
+  - id: pattern-practice
+    title: Практика и границы
+    summary: Где оставить выбор, как та же схема выглядит в стандартной библиотеке и когда отдельная стратегия только мешает.
+    lessons:
+      - id: strategy-edge
+        title: Где остаётся if
+        theory: |
+          `if` внутри одного правила — нормальная часть формулы. Мешает другой `if`: тот, который перечисляет все правила сразу.
+
+          Бесплатная доставка от порога — одно правило. Ниже порога цена постоянная, начиная с порога она нулевая.
+
+          ```java
+          public class FreeOver implements Tariff {
+              private int under;
+              private int limit;
+
+              public FreeOver(int under, int limit) {
+                  this.under = under;
+                  this.limit = limit;
+              }
+
+              @Override
+              public int price(int grams) {
+                  if (grams >= limit) {
+                      return 0;
+                  }
+                  return under;
+              }
+          }
+          ```
+
+          Для `new FreeOver(300, 1000)` вес 999 стоит 300, вес 1000 стоит 0. Развилка описывает этот тариф и не знает про город и межгород.
+
+          Одинаковую формулу с разными числами не обязательно копировать в два класса. Город и межгород оба считали `base + grams / 100 * perHundred`. Отличались только числа.
+
+          ```java
+          public class PerHundred implements Tariff {
+              private int base;
+              private int perHundred;
+
+              public PerHundred(int base, int perHundred) {
+                  this.base = base;
+                  this.perHundred = perHundred;
+              }
+
+              @Override
+              public int price(int grams) {
+                  return base + grams / 100 * perHundred;
+              }
+          }
+          ```
+
+          `new PerHundred(200, 10)` — город. `new PerHundred(400, 25)` — межгород. Это по-прежнему Стратегия: в `Tariff` подставляются разные объекты. Отдельный класс стоит заводить, когда отличается сама формула, как у `Pickup` и `FreeOver`.
+
+          Итоговая схема такая. Конкретные стратегии содержат формулы и не упоминают друг друга. Контекст вызывает `price` и может добавить своё, например упаковку. Один клиент на краю превращает входные данные в объект. Список правил живёт только там.
+        exercises:
+          - id: strategy-edge-1
+            type: CHOICE
+            prompt: Какой `if` уместен при Стратегии?
+            explanation: |
+              Развилка внутри `FreeOver` описывает одно правило и не перечисляет остальные тарифы. Список тарифов остаётся в клиенте.
+            choices:
+              - id: a
+                text: "`if` в контексте, где по очереди названы `City`, `Pickup` и `Country`"
+              - id: b
+                text: "`if` внутри одного тарифа, если так устроена его собственная формула"
+              - id: c
+                text: Любой `if` запрещён, как только появился интерфейс
+              - id: d
+                text: Только `if` в интерфейсе `Tariff`
+            correctId: b
+          - id: strategy-edge-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент?
+            explanation: |
+              `PerHundred(200, 10)` повторяет городскую формулу. `price(250)` равно `200 + 2 * 10`, то есть 220.
+            code: |
+              Tariff tariff = new PerHundred(200, 10);
+              System.out.println(tariff.price(250));
+            answers:
+              - "220"
+          - id: strategy-edge-3
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `FreeOver(300, 1000)` берёт 300 ниже порога и 0, начиная с 1000 граммов.
+            explanation: |
+              999 меньше порога, печатается 300. 1000 порог достигает, печатается 0.
+            code: |
+              Tariff tariff = new FreeOver(300, 1000);
+              System.out.println(tariff.price(999));
+              System.out.println(tariff.price(1000));
+            answers:
+              - "300\n0"
+          - id: strategy-edge-4
+            type: CODE
+            prompt: |
+              Допишите `price` в классе `PerHundred`. Цена равна `base + grams / 100 * perHundred`. Деление целое. Поля уже заполняет конструктор.
+
+              `new PerHundred(200, 10).price(250)` равен 220. `new PerHundred(400, 25).price(50)` равен 400. `new PerHundred(400, 25).price(200)` равен 450. `new PerHundred(0, 0).price(1000)` равен 0.
+            explanation: |
+              Одна формула и разные числа — одна конкретная стратегия с полями. Тело метода: `return base + grams / 100 * perHundred;`.
+            fileName: PerHundred.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class PerHundred implements Tariff {
+                  private int base;
+                  private int perHundred;
+
+                  public PerHundred(int base, int perHundred) {
+                      this.base = base;
+                      this.perHundred = perHundred;
+                  }
+
+                  @Override
+                  public int price(int grams) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new PerHundred(200, 10).price(250), 220, "город");
+                      jt.Check.eq(new PerHundred(400, 25).price(50), 400, "маленький вес");
+                      jt.Check.eq(new PerHundred(400, 25).price(200), 450, "200 г");
+                      jt.Check.eq(new PerHundred(0, 0).price(1000), 0, "нули");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: strategy-comparator
+        title: Comparator в библиотеке
+        theory: |
+          В стандартной библиотеке Стратегия уже лежит в виде готового интерфейса. `java.util.Comparator` задаёт правило порядка.
+
+          ```java
+          public interface Comparator<T> {
+              int compare(T a, T b);
+          }
+          ```
+
+          Буква `T` — тип сравниваемых значений. Его подставляют при реализации. `Comparator<String>` сравнивает строки. Метод `compare` возвращает отрицательное число, если `a` должно стоять раньше `b`, ноль, если для этого правила они равны, и положительное, если `a` должно стоять позже.
+
+          `Integer.compare(x, y)` возвращает ровно −1, 0 или 1. Для длин строк вычитание `a.length() - b.length()` часто даёт то же знак, но не то же число: разница длин может быть −4. В контракте важен знак, а в заданиях этого урока нужен результат `Integer.compare`.
+
+          ```java
+          import java.util.Comparator;
+
+          public class ByLength implements Comparator<String> {
+              @Override
+              public int compare(String a, String b) {
+                  return Integer.compare(a.length(), b.length());
+              }
+          }
+          ```
+
+          `Arrays.sort` принимает массив и компаратор. Сортировка — контекст. Она не знает, сравниваем мы длину, алфавит или что-то ещё. Правило приходит объектом.
+
+          ```java
+          String[] words = {"кот", "я", "дом"};
+          Arrays.sort(words, new ByLength());
+          System.out.println(words[0]);
+          System.out.println(words[1]);
+          System.out.println(words[2]);
+          ```
+
+          Длины равны 3, 1 и 3. Короче всех «я». У «кот» и «дом» длина одинаковая, для компаратора они равны. `Arrays.sort` для объектов порядок равных элементов не меняет, поэтому «кот» остаётся раньше «дом». Печать:
+
+          ```text
+          я
+          кот
+          дом
+          ```
+
+          Ту же стратегию записывают лямбдой, если правило короткое. Курс про потоки разбирает лямбды отдельно. Здесь достаточно узнать форму.
+
+          ```java
+          Arrays.sort(words, (a, b) -> Integer.compare(a.length(), b.length()));
+          ```
+
+          Выражение справа от запятой — объект правила, не ветка внутри `sort`. Именованный класс и лямбда занимают одну и ту же роль конкретной стратегии.
+        exercises:
+          - id: strategy-comparator-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `ByLength` сравнивает длины, `Arrays.sort` для объектов не меняет порядок равных элементов.
+            explanation: |
+              Длина «я» равна 1, длины «кот» и «дом» равны 3. Сначала идёт «я». «кот» и «дом» для компаратора равны и остаются в исходном порядке.
+            code: |
+              String[] words = {"кот", "я", "дом"};
+              Arrays.sort(words, new ByLength());
+              System.out.println(words[0]);
+              System.out.println(words[1]);
+              System.out.println(words[2]);
+            answers:
+              - "я\nкот\nдом"
+          - id: strategy-comparator-2
+            type: CHOICE
+            prompt: Какие роли у `Arrays.sort` и `ByLength`?
+            explanation: |
+              `sort` пользуется чужим правилом и не содержит сравнения длин. `ByLength` — конкретная стратегия, `Comparator` — интерфейс стратегии.
+            choices:
+              - id: a
+                text: "`sort` — конкретная стратегия, `ByLength` — контекст"
+              - id: b
+                text: "`sort` — контекст, `ByLength` — конкретная стратегия"
+              - id: c
+                text: Оба класса являются интерфейсом `Comparator`
+              - id: d
+                text: "`ByLength` хранит копию массива и сам его сортирует"
+            correctId: b
+          - id: strategy-comparator-3
+            type: CHOICE
+            prompt: Что означает отрицательный результат `compare(a, b)`?
+            explanation: |
+              Отрицательное число ставит первый аргумент раньше второго. Ноль оставляет их равными для этого правила, положительное число ставит первый аргумент позже.
+            choices:
+              - id: a
+                text: "`a` стоит в этом порядке раньше `b`"
+              - id: b
+                text: "`a` и `b` равны по длине всегда"
+              - id: c
+                text: Сортировку нужно прекратить
+              - id: d
+                text: "`b` стоит раньше `a`"
+            correctId: a
+          - id: strategy-comparator-4
+            type: CODE
+            prompt: |
+              Допишите `compare` в классе `ByLength`. Более короткая строка идёт раньше. Верните результат `Integer.compare` для длин, не разность длин.
+
+              `compare("я", "котик")` равен −1. `compare("кот", "дом")` равен 0. `compare("дом", "я")` равен 1. `compare("", "а")` равен −1.
+            explanation: |
+              Длины передают в `Integer.compare`. Он возвращает −1, 0 или 1. Разность длин для «я» и «котик» была бы −4, проверка ждёт именно −1.
+            fileName: ByLength.java
+            starter: |
+              import java.util.Comparator;
+
+              public class ByLength implements Comparator<String> {
+                  @Override
+                  public int compare(String a, String b) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      ByLength byLength = new ByLength();
+                      jt.Check.eq(byLength.compare("я", "котик"), -1, "короче");
+                      jt.Check.eq(byLength.compare("кот", "дом"), 0, "равные длины");
+                      jt.Check.eq(byLength.compare("дом", "я"), 1, "длиннее");
+                      jt.Check.eq(byLength.compare("", "а"), -1, "пустая строка");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: strategy-limits
+        title: Когда стратегия лишняя
+        theory: |
+          Стратегия окупается, когда правил несколько или новое правило не должно открывать уже написанный расчёт. В остальных случаях она добавляет типы без пользы.
+
+          Одно правило, которое не собираются менять, — это метод. Интерфейс, класс правила и контекст ради одной формулы размазывают пять строк на три типа.
+
+          Правила должны быть одной операцией. `price(int grams)` принимает вес и возвращает цену. Если одному «правилу» нужен город, а другому дата, это разные операции. Общий метод тогда обрастает лишними параметрами, которые половина реализаций не читает. Такие задачи лучше разделить, а не запихивать в один контракт.
+
+          Короткая развилка в одном месте тоже не обязана стать паттерном. Если ветка из двух строк встречается один раз и новых правил не ждут, `if` проще чтения, чем связка из нескольких классов.
+
+          Стратегию часто путают с паттерном Состояние. Оба держат объект за интерфейсом и умеют его подменять. Разница в том, кто выбирает следующий объект. В Стратегии его выбирает клиент: пользователь взял другой тариф, программа подставила другой объект. В Состоянии следующий объект выбирает сам контекст по своей ситуации. Черновик письма после отправки становится «отправленным», и набор допустимых действий меняется без отдельного выбора снаружи. Состояние будет следующим паттерном курса. Здесь достаточно не называть сменой стратегии то, что объект решает за себя.
+
+          Паттерн не заменяет проверки. Каждую конкретную стратегию проверяют на её формуле. Контекст проверяют на подставном тарифе с заранее известной ценой, как класс `Fixed` в задачах. Клиент, который читает строку, проверяют на известные названия и на неизвестное.
+
+          Вместе скидка и доставка — две стратегии у одного контекста. Скидка считает новую цену товара. Тариф считает доставку. Итог их складывает.
+
+          ```java
+          public int total(int price, int grams) {
+              return discount.apply(price) + tariff.price(grams);
+          }
+          ```
+
+          Для скидки «половина цены» и фиксированной доставки 100 итог заказа с ценой 80 равен `40 + 100`, то есть 140. Ни скидка, ни тариф не знают друг о друге.
+        exercises:
+          - id: strategy-limits-1
+            type: CHOICE
+            prompt: Когда Стратегию заводить не стоит?
+            explanation: |
+              Одна неизменная формула нормально живёт методом. Интерфейс и контекст имеют смысл, когда правила подменяют друг друга.
+            choices:
+              - id: a
+                text: Когда правил несколько и расчёт не должен знать их список
+              - id: b
+                text: Когда формула одна и менять её не собираются
+              - id: c
+                text: Когда контекст должен вызвать общее `price`
+              - id: d
+                text: Когда клиент подставляет разные объекты одного интерфейса
+            correctId: b
+          - id: strategy-limits-2
+            type: CHOICE
+            prompt: Чем Стратегия отличается от Состояния?
+            explanation: |
+              Набор ролей похож: интерфейс и сменяемый объект. В Стратегии следующий объект выбирает клиент. В Состоянии его выбирает сам контекст по ситуации.
+            choices:
+              - id: a
+                text: В Стратегии объект правила выбирает клиент, в Состоянии следующий объект выбирает сам контекст
+              - id: b
+                text: У Состояния нет интерфейса
+              - id: c
+                text: Стратегию нельзя заменить после конструктора
+              - id: d
+                text: Состояние хранит формулу цены, Стратегия хранит только строки
+            correctId: a
+          - id: strategy-limits-3
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `Half.apply` делит цену на 2 нацело. `Fixed.price` возвращает 100 при любом весе. `Checkout.total` складывает скидку и тариф.
+            explanation: |
+              Половина от 80 равна 40. Доставка равна 100. Сумма равна 140. Скидка и тариф друг друга не вызывают.
+            code: |
+              Checkout checkout = new Checkout(new Half(), new Fixed(100));
+              System.out.println(checkout.total(80, 10));
+            answers:
+              - "140"
+          - id: strategy-limits-4
+            type: CODE
+            prompt: |
+              Допишите `Checkout.total`. Итог равен скидке от цены товара плюс цене тарифа для веса: `discount.apply(price) + tariff.price(grams)`.
+
+              Скидка `Half` делит цену на 2 нацело, тариф `Echo` возвращает вес. Для цены 80 и веса 10 итог равен 50. Скидка `Same` возвращает цену как есть, тариф с постоянной ценой 100 даёт для тех же аргументов 180. `Half` и тариф с ценой 0 для цены 5 дают 2.
+            explanation: |
+              Контекст складывает две независимые стратегии и не вникает в их формулы: `return discount.apply(price) + tariff.price(grams);`.
+            fileName: Checkout.java
+            starter: |
+              interface Discount {
+                  int apply(int price);
+              }
+
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class Checkout {
+                  private Discount discount;
+                  private Tariff tariff;
+
+                  public Checkout(Discount discount, Tariff tariff) {
+                      this.discount = discount;
+                      this.tariff = tariff;
+                  }
+
+                  public int total(int price, int grams) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Checkout(new Half(), new Echo()).total(80, 10), 50, "половина и вес");
+                      jt.Check.eq(new Checkout(new Same(), new Fixed(100)).total(80, 10), 180, "цена и фикс");
+                      jt.Check.eq(new Checkout(new Half(), new Fixed(0)).total(5, 99), 2, "5/2 и ноль");
+                      jt.Check.ok();
+                  }
+              }
+
+              class Half implements Discount {
+                  public int apply(int price) {
+                      return price / 2;
+                  }
+              }
+
+              class Same implements Discount {
+                  public int apply(int price) {
+                      return price;
+                  }
+              }
+
+              class Echo implements Tariff {
+                  public int price(int grams) {
+                      return grams;
+                  }
+              }
+
+              class Fixed implements Tariff {
+                  private int cost;
+
+                  Fixed(int cost) {
+                      this.cost = cost;
+                  }
+
+                  public int price(int grams) {
+                      return cost;
+                  }
+              }
