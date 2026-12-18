@@ -32,7 +32,7 @@ class CourseApiTest {
                 .andExpect(jsonPath("$[1].exerciseCount").value(82))
                 .andExpect(jsonPath("$[2].id").value("patterns"))
                 .andExpect(jsonPath("$[2].title").value("Паттерны"))
-                .andExpect(jsonPath("$[2].exerciseCount").value(40));
+                .andExpect(jsonPath("$[2].exerciseCount").value(76));
 
         mvc.perform(get("/api/courses/no-such")).andExpect(status().isNotFound());
 

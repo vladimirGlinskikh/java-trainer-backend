@@ -31,12 +31,13 @@ class CourseCatalogTest {
 
         var patterns = catalog.course("patterns");
         int patternLessons = patterns.modules().stream().mapToInt(module -> module.lessons().size()).sum();
-        assertEquals(4, patterns.modules().size());
-        assertEquals(10, patternLessons);
-        assertEquals(40, catalog.exerciseCount("patterns"));
-        assertEquals(7, catalog.codeExerciseCount("patterns"));
+        assertEquals(8, patterns.modules().size());
+        assertEquals(19, patternLessons);
+        assertEquals(76, catalog.exerciseCount("patterns"));
+        assertEquals(12, catalog.codeExerciseCount("patterns"));
         assertEquals("strategy-open", catalog.nextLesson("strategy-shipping"));
-        assertNull(catalog.nextLesson("strategy-limits"));
+        assertEquals("factory-scattered", catalog.nextLesson("strategy-limits"));
+        assertNull(catalog.nextLesson("factory-when"));
         assertNull(catalog.previousLesson("strategy-shipping"));
 
         assertEquals("From scratch to OOP", catalog.course("oop", "en").title());

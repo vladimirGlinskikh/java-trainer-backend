@@ -2,7 +2,7 @@
 
 The Java trainer server. It serves the course catalog, the theory, and the exercises, checks an answer at once, and remembers which exercises a learner has already solved. The learner’s own code is compiled and run against hidden tests in a separate container with no network.
 
-The catalog has three courses. “From scratch to OOP” goes from variables to classes: six modules and fourteen lessons. “Data streams” continues it: five modules and twenty-two lessons on the `java.util.stream` pipeline. “Patterns” starts with one pattern, Strategy: four modules and ten lessons. Further patterns will be added to that course. A lesson is a short explanation and a few exercises. There are four exercise types:
+The catalog has three courses. “From scratch to OOP” goes from variables to classes: six modules and fourteen lessons. “Data streams” continues it: five modules and twenty-two lessons on the `java.util.stream` pipeline. “Patterns” has two patterns so far. Strategy takes four modules and ten lessons. Factory takes four modules and nine lessons. Further patterns will be added to that course. A lesson is a short explanation and a few exercises. There are four exercise types:
 
 - `CHOICE` — pick one option;
 - `PREDICT` — what the fragment prints;
@@ -240,7 +240,7 @@ A new course is a pair of yaml files plus a line in the catalog. Course, module,
 | Pipeline rules | One pass and non-interference, Laziness and short-circuiting, Encounter order, Parallel mode |
 | Practice | iterate, generate, and concat, Combined tasks |
 
-“Patterns” has one pattern so far, Strategy:
+“Patterns” has two patterns so far, Strategy and Factory:
 
 | Module | Lessons |
 | --- | --- |
@@ -248,6 +248,10 @@ A new course is a pair of yaml files plus a line in the catalog. Course, module,
 | The contract | The interface, A class fulfills the contract |
 | Strategy | The context, Who chooses the strategy, Replacing it at runtime |
 | Practice and limits | Where if stays, Comparator in the library, When a strategy is unnecessary |
+| A simple factory | `new` is copied, One class creates the tariff |
+| Factory method | A child class keeps the shared behavior, The method that creates the product, A static method with a name |
+| Abstract factory | A tariff and a box are a family, A factory for the family |
+| Where a factory stops | Three different factories, When a factory is unnecessary |
 
 Ids of modules, lessons, exercises, and choices are lowercase Latin letters, digits, and hyphens: `types-var-1`. An id appears once in its own list, and lessons and exercises are also unique across courses. Every module has a non-empty `title` and `summary`. A lesson has `title`, `theory`, and at least one exercise. An exercise must have `prompt` and `explanation`.
 

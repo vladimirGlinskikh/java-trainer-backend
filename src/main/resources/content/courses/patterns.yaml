@@ -1,6 +1,6 @@
 id: patterns
 title: Паттерны
-summary: "Приёмы проектирования на Java. Пока в курсе один паттерн — Стратегия: одно действие и несколько правил, каждое правило живёт в своём объекте. Нужны классы и методы из курса «С нуля до ООП». Следующие паттерны добавятся сюда же."
+summary: "Приёмы проектирования на Java. Сначала Стратегия: одно действие и несколько правил, каждое правило живёт в своём объекте. Затем Фабрика: конкретный объект создают в одном месте, а расчёт видит только общий контракт. Нужны классы и методы из курса «С нуля до ООП». Интерфейс уже разобран в Стратегии. Следующие паттерны добавятся сюда же."
 level: После ООП
 accent: violet
 follows: С нуля до ООП
@@ -1076,7 +1076,7 @@ modules:
 
           Короткая развилка в одном месте тоже не обязана стать паттерном. Если ветка из двух строк встречается один раз и новых правил не ждут, `if` проще чтения, чем связка из нескольких классов.
 
-          Стратегию часто путают с паттерном Состояние. Оба держат объект за интерфейсом и умеют его подменять. Разница в том, кто выбирает следующий объект. В Стратегии его выбирает клиент: пользователь взял другой тариф, программа подставила другой объект. В Состоянии следующий объект выбирает сам контекст по своей ситуации. Черновик письма после отправки становится «отправленным», и набор допустимых действий меняется без отдельного выбора снаружи. Состояние будет следующим паттерном курса. Здесь достаточно не называть сменой стратегии то, что объект решает за себя.
+          Стратегию часто путают с паттерном Состояние. Оба держат объект за интерфейсом и умеют его подменять. Разница в том, кто выбирает следующий объект. В Стратегии его выбирает клиент: пользователь взял другой тариф, программа подставила другой объект. В Состоянии следующий объект выбирает сам контекст по своей ситуации. Черновик письма после отправки становится «отправленным», и набор допустимых действий меняется без отдельного выбора снаружи. Состояние останется отдельным паттерном. Следующий паттерн курса — Фабрика: она собирает вызовы `new`, которые клиент стратегии всё ещё пишет сам. Здесь достаточно не называть сменой стратегии то, что объект решает за себя.
 
           Паттерн не заменяет проверки. Каждую конкретную стратегию проверяют на её формуле. Контекст проверяют на подставном тарифе с заранее известной ценой, как класс `Fixed` в задачах. Клиент, который читает строку, проверяют на известные названия и на неизвестное.
 
@@ -1198,5 +1198,1105 @@ modules:
 
                   public int price(int grams) {
                       return cost;
+                  }
+              }
+
+  - id: factory-simple
+    title: Простая фабрика
+    summary: Вызовы new для тарифа собирают в один класс. Клиент получает объект Tariff и больше не перечисляет City, Country и Pickup.
+    lessons:
+      - id: factory-scattered
+        title: Вызовы new расходятся
+        theory: |
+          После Стратегии метод заказа больше не хранит формулы. `Order.delivery` вызывает `tariff.price`. Формулы лежат в `City`, `Country` и `Pickup`. Остался другой список: места, где эти классы создают.
+
+          Два метода обслуживают разные экраны. Оба сами решают, какой тариф создать. Неизвестное название остаётся самовывозом: переменная с самого начала держит `new Pickup()`.
+
+          ```java
+          static int quote(String kind, int grams) {
+              Tariff tariff = new Pickup();
+              if (kind.equals("city")) {
+                  tariff = new City();
+              }
+              if (kind.equals("country")) {
+                  tariff = new Country();
+              }
+              return new Order(tariff).delivery(grams);
+          }
+
+          static int packed(String kind, int grams) {
+              Tariff tariff = new Pickup();
+              if (kind.equals("city")) {
+                  tariff = new City();
+              }
+              if (kind.equals("country")) {
+                  tariff = new Country();
+              }
+              return 30 + new Order(tariff).delivery(grams);
+          }
+          ```
+
+          `quote` возвращает цену доставки. `packed` добавляет 30 рублей за коробку, пока одну и ту же для любого тарифа. Город и 250 граммов: `quote` получает `City`. Деление целое, `250 / 100` равно 2, городская цена `200 + 2 * 10` равна 220. `packed` для тех же аргументов даёт `30 + 220`, то есть 250. Самовывоз: `quote` равен 0, `packed` равен 30. Межгород и 50 граммов: сотни не набралось, доставка 400, с коробкой 430.
+
+          Формулы при этом не скопированы. Оба метода вызывают одни и те же классы. Скопирован выбор класса. Четвёртый тариф требует новый класс с формулой. Этого мало. Пока выбор продублирован, ветку для нового названия нужно вписать и в `quote`, и в `packed`. Пропущенная ветка не ломает компиляцию. Один экран знает новый тариф, другой по-прежнему считает его самовывозом.
+
+          В уроке про клиента Стратегии выбор уже собирали в метод `tariffOf`. Это тот же приём, только метод лежал рядом с `delivery`, внутри клиента. Второй экран легко снова обзаводится своей копией. Фабрика начинается с разделения двух обязанностей. Одна часть программы создаёт объект тарифа. Другая этим объектом пользуется и не перечисляет `City`, `Country` и `Pickup`.
+
+          Слово «фабрика» в разговоре означает три разных приёма. В курсе они идут по очереди. Сначала простая фабрика: один класс с методом, который по названию возвращает тариф. Затем фабричный метод: общее поведение лежит в родительском классе, а наследник решает, какой объект создать. Затем абстрактная фабрика: один объект создаёт сразу несколько связанных частей заказа, чтобы их нельзя было смешать наугад. Общее у трёх приёмов одно. `new` конкретного класса стоит не в том месте, которое считает цену.
+        exercises:
+          - id: factory-scattered-1
+            type: CHOICE
+            prompt: Что в методах `quote` и `packed` продублировано?
+            explanation: |
+              Формулы живут в классах тарифа. В обоих методах заново написан выбор: какое имя создать через `new`. Коробка и метод заказа при этом разные.
+            choices:
+              - id: a
+                text: Формула городской цены
+              - id: b
+                text: Выбор, объект какого класса тарифа создать
+              - id: c
+                text: Поле веса внутри `Order`
+              - id: d
+                text: Тело метода `Order.delivery`
+            correctId: b
+          - id: factory-scattered-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `City` считает `200 + grams / 100 * 10`. `Order.delivery` только вызывает `price`. Метод `quote` — из теории урока.
+            explanation: |
+              Для `city` переменная получает `new City()`. `250 / 100` равно 2, доплата равна 20. Итог `200 + 20` равен 220. Тридцать рублей коробки в `quote` нет.
+            code: |
+              System.out.println(quote("city", 250));
+            answers:
+              - "220"
+          - id: factory-scattered-3
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Метод `packed` из теории. Самовывоз стоит 0, коробка добавляет 30.
+            explanation: |
+              Название `pickup` не меняет начальный `new Pickup()`. Доставка равна 0. Метод прибавляет коробку: `30 + 0` равно 30.
+            code: |
+              System.out.println(packed("pickup", 100));
+            answers:
+              - "30"
+          - id: factory-scattered-4
+            type: CHOICE
+            prompt: Куда придётся вписать ветку четвёртого тарифа, если выбор по-прежнему скопирован в оба метода?
+            explanation: |
+              Каждый метод держит свой список `new`. Новый тариф — новая ветка и в `quote`, и в `packed`. Класс с формулой тоже нужен, но без веток экраны его не вызовут.
+            choices:
+              - id: a
+                text: Только в класс `City`, экраны подхватят его сами
+              - id: b
+                text: В `quote` и в `packed`
+              - id: c
+                text: Только в сигнатуру `Order.delivery`
+              - id: d
+                text: Никуда, неизвестное название и так найдёт новый класс
+            correctId: b
+
+      - id: factory-of
+        title: Один класс создаёт тариф
+        theory: |
+          Простая фабрика — класс, чья работа состоит в создании продукта. Продукт здесь — тариф. Конкретные продукты — `Pickup`, `City` и `Country`. Фабрика их знает. Клиенты знают фабрику и интерфейс `Tariff`.
+
+          ```java
+          public class Tariffs {
+              public static Tariff of(String kind) {
+                  if (kind.equals("city")) {
+                      return new City();
+                  }
+                  if (kind.equals("country")) {
+                      return new Country();
+                  }
+                  return new Pickup();
+              }
+          }
+          ```
+
+          Метод статический. Объект `Tariffs` не создают: у фабрики нет полей, ей нечего запоминать между вызовами. `Tariffs.of("city")` возвращает объект, а не цену. Тип результата — `Tariff`. Имя `City` в этом типе не указано, поэтому в одну переменную помещается и `Country`, и `Pickup`.
+
+          Клиенты становятся короткими. Оба экрана вызывают одну фабрику.
+
+          ```java
+          static int quote(String kind, int grams) {
+              return new Order(Tariffs.of(kind)).delivery(grams);
+          }
+
+          static int packed(String kind, int grams) {
+              return 30 + new Order(Tariffs.of(kind)).delivery(grams);
+          }
+          ```
+
+          `quote("city", 250)` по-прежнему 220. `packed("city", 250)` по-прежнему 250. `packed("country", 50)` равно `30 + 400`, то есть 430. Расчёт не изменился. Изменилось место, где написан `new City()`.
+
+          Новый тариф добавляют двумя шагами. Пишут класс с другой формулой `price`. В `of` добавляют одну ветку. `quote`, `packed` и `Order` не открывают. Оба экрана видят новый тариф сразу, потому что оба проходят через `of`.
+
+          Неизвестное название возвращает `Pickup`, как раньше в клиенте Стратегии. Это решение фабрики, и оно одно на всю программу. Если позже такое имя нужно отвергать, правку делают в `of`, а не в каждом экране.
+
+          Простая фабрика не убирает `if`. Она оставляет его там, где ему место: в списке способов создать продукт. Метод, который сразу возвращает число 220, фабрикой не является. Он снова смешивает выбор тарифа и формулу. Фабрика возвращает объект. Формулу вызывает тот, кто объект получил.
+
+          Отдельного пункта в классическом списке паттернов у этого приёма нет. Его всё равно стоит назвать прямо: в программах он появляется раньше остальных. Метод `tariffOf` из урока Стратегии был простой фабрикой, только без собственного класса. Отдельный класс нужен, когда создавать тариф должны несколько мест.
+
+          Роли такие. Продукт — интерфейс `Tariff`. Конкретный продукт — класс с формулой. Простая фабрика — `Tariffs`. Клиент — `quote` и `packed`. Контекст Стратегии, класс `Order`, фабрикой не пользуется и по-прежнему не знает конкретные тарифы.
+        exercises:
+          - id: factory-of-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `Tariffs.of("country")` возвращает `Country`, его цена — `400 + grams / 100 * 25`. `packed` добавляет 30 к цене доставки.
+            explanation: |
+              Пятьдесят граммов не дают ни одной сотни, доставка равна 400. Коробка добавляет 30. Итог равен 430. Имени `Country` в `packed` нет: его написала фабрика.
+            code: |
+              System.out.println(packed("country", 50));
+            answers:
+              - "430"
+          - id: factory-of-2
+            type: CHOICE
+            prompt: Почему `Tariffs.of` возвращает `Tariff`, а не готовую цену `int`?
+            explanation: |
+              Фабрика создаёт объект. Формулу применяет клиент, когда знает вес. Если вернуть `int`, выбор тарифа и расчёт снова окажутся в одном методе.
+            choices:
+              - id: a
+                text: Чтобы метод `of` сам печатал чек
+              - id: b
+                text: Чтобы клиент получил объект и сам вызвал `price`, когда будет известен вес
+              - id: c
+                text: Потому что интерфейс нельзя использовать как тип результата
+              - id: d
+                text: Потому что статический метод не может возвращать число
+            correctId: b
+          - id: factory-of-3
+            type: FILL
+            prompt: Допишите ветку простой фабрики, которая за название `city` возвращает городской тариф.
+            explanation: |
+              Фабрика возвращает объект: `new City()`. Цену здесь не считают. Веса у `of` нет.
+            template: |
+              if (kind.equals("city")) {
+                  return ___;
+              }
+            blanks:
+              - ["new City()"]
+          - id: factory-of-4
+            type: CODE
+            prompt: |
+              Допишите `Tariffs.of`. Для `city` верните `City`, для `country` — `Country`. Для `pickup` и любого другого названия верните `Pickup`.
+
+              `Tariffs.of("city").price(250)` равен 220. `Tariffs.of("country").price(50)` равен 400. `Tariffs.of("pickup").price(800)` и `Tariffs.of("other").price(100)` равны 0.
+            explanation: |
+              Список `new` стоит в фабрике. Неизвестное название в условии задачи — самовывоз. Метод возвращает объект тарифа, а не цену.
+            fileName: Tariffs.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              class Pickup implements Tariff {
+                  public int price(int grams) {
+                      return 0;
+                  }
+              }
+
+              class City implements Tariff {
+                  public int price(int grams) {
+                      return 200 + grams / 100 * 10;
+                  }
+              }
+
+              class Country implements Tariff {
+                  public int price(int grams) {
+                      return 400 + grams / 100 * 25;
+                  }
+              }
+
+              public class Tariffs {
+                  public static Tariff of(String kind) {
+                      return new Pickup();
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(Tariffs.of("city").price(250), 220, "город");
+                      jt.Check.eq(Tariffs.of("country").price(50), 400, "межгород");
+                      jt.Check.eq(Tariffs.of("pickup").price(800), 0, "самовывоз");
+                      jt.Check.eq(Tariffs.of("other").price(100), 0, "неизвестный");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: factory-method
+    title: Фабричный метод
+    summary: Общее действие лежит в родительском классе. Наследник решает, какой конкретный тариф создать. Отдельного списка названий нет.
+    lessons:
+      - id: factory-extends
+        title: Наследник получает общее действие
+        theory: |
+          Простой фабрике нужен общий список названий. Иногда списка нет. Есть несколько готовых видов отправки, у них одно действие «посчитать доставку», а тариф внутри разный. Общее действие не хочется копировать. Класс может получить методы другого класса.
+
+          ```java
+          public class Shipment {
+              public Tariff tariff() {
+                  return new Pickup();
+              }
+
+              public int cost(int grams) {
+                  return tariff().price(grams);
+              }
+          }
+          ```
+
+          `Shipment` — обычный класс. `tariff` возвращает самовывоз. `cost` пользуется тем, что вернул `tariff`, и сам название не разбирает.
+
+          Наследник пишет в заголовке `extends` и имя родителя.
+
+          ```java
+          public class CityShipment extends Shipment {
+              @Override
+              public Tariff tariff() {
+                  return new City();
+              }
+          }
+          ```
+
+          `CityShipment` не объявляет `cost`. Метод всё равно есть: наследник получает методы родителя. Свой `tariff` он заменяет. `@Override` значит то же, что у интерфейса. Компилятор проверяет, что у родителя есть метод с такой же сигнатурой. Опечатка `tarif` без пометки создала бы второй метод, а `cost` родителя продолжил бы звать старый `tariff` и вернул бы самовывоз. С пометкой опечатка останавливает компиляцию.
+
+          Какой метод сработает, решает объект, а не текст типа слева от переменной.
+
+          ```java
+          Shipment city = new CityShipment();
+          System.out.println(city.cost(250));
+
+          Shipment plain = new Shipment();
+          System.out.println(plain.cost(250));
+          ```
+
+          Обе переменные имеют тип `Shipment`. Первая печать — 220. Вторая — 0.
+
+          `cost` написан в `Shipment` и выглядит как `return tariff().price(grams)`. Для первой переменной объект создан как `new CityShipment()`. Вызов `tariff()` на этом объекте входит в метод наследника и возвращает `City`. Город для 250 граммов стоит 220. Тип переменной разрешает вызывать только методы, которые объявлены у `Shipment`. Какое тело `tariff` выполнить, выбирает объект.
+
+          Вторая строка создаёт сам `Shipment`. Его `tariff` никто не заменял. Самовывоз стоит 0 при любом весе.
+
+          То же самое видно, когда объект приходит параметром.
+
+          ```java
+          static int show(Shipment shipment, int grams) {
+              return shipment.cost(grams);
+          }
+          ```
+
+          `show(new CityShipment(), 100)` равно 210: база 200 и одна сотня по 10. `show(new Shipment(), 100)` равно 0. Метод `show` не упоминает `City`. Он принимает любой `Shipment`, включая наследника, написанного позже.
+
+          Родительский класс у наследника один. Запись `extends Shipment, Order` не компилируется. Интерфейсов класс может выполнить несколько, это уже было у `implements`. Наследование класса — другая связь. `CityShipment` связан с `Shipment`. С интерфейсом `Tariff` связан не он, а объект, который возвращает `tariff()`.
+
+          Конструкторы в примере не написаны. Компилятор добавляет пустой конструктор, поэтому `new CityShipment()` законен. Поля родителю пока не нужны.
+        exercises:
+          - id: factory-extends-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Классы `Shipment` и `CityShipment` — из теории. `City` считает `200 + grams / 100 * 10`, `Pickup` возвращает 0.
+            explanation: |
+              Первый объект — `CityShipment`, его `tariff` возвращает `City`, цена 250 граммов равна 220. Второй объект — сам `Shipment`, тариф не заменён, цена равна 0.
+            code: |
+              Shipment city = new CityShipment();
+              System.out.println(city.cost(250));
+              Shipment plain = new Shipment();
+              System.out.println(plain.cost(250));
+            answers:
+              - "220\n0"
+          - id: factory-extends-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `show` вызывает `cost`. `CityShipment.tariff` возвращает `City`.
+            explanation: |
+              Сто граммов — одна полная сотня. Город: `200 + 10` равно 210. Метод `show` имя `City` не содержит.
+            code: |
+              System.out.println(show(new CityShipment(), 100));
+            answers:
+              - "210"
+          - id: factory-extends-3
+            type: CHOICE
+            prompt: Почему в `CityShipment` можно не объявлять `cost`?
+            explanation: |
+              Наследник получает методы родителя. `cost` уже написан в `Shipment` и вызывает `tariff`. Заменить нужно только `tariff`.
+            choices:
+              - id: a
+                text: Метод `cost` наследник получает от `Shipment` и заново его не копирует
+              - id: b
+                text: Слово `extends` запрещает методы в наследнике
+              - id: c
+                text: "`cost` вызывается только у интерфейса `Tariff`"
+              - id: d
+                text: Компилятор сам дописывает формулу города в каждый наследник
+            correctId: a
+          - id: factory-extends-4
+            type: FILL
+            prompt: Допишите заголовок класса, который берёт методы `Shipment` и может заменить `tariff`.
+            explanation: |
+              Слово `extends` называет родительский класс. После него `CityShipment` — тоже `Shipment`.
+            template: "public class CityShipment ___ Shipment {"
+            blanks:
+              - ["extends"]
+
+      - id: factory-creator
+        title: Метод, который создаёт продукт
+        theory: |
+          У `Shipment` из прошлого урока есть запасной тариф. `new Shipment()` считается самовывозом. Иногда запасной не нужен: каждый вид отправки обязан назвать свой тариф, а голый `Shipment` создавать нельзя.
+
+          Метод без тела помечают словом `abstract`. Класс с таким методом тоже помечают `abstract`.
+
+          ```java
+          public abstract class Shipment {
+              public abstract Tariff tariff();
+
+              public int cost(int grams) {
+                  return tariff().price(grams);
+              }
+          }
+          ```
+
+          У `tariff` нет фигурных скобок и нет формулы. Тело в этом классе писать нельзя: метод абстрактный. `new Shipment()` не компилируется. Создавать нечего, пока неизвестно, какой тариф вернуть.
+
+          Наследник обязан объявить `tariff`. Иначе он сам должен быть абстрактным, и объект не получится создать уже у него.
+
+          ```java
+          public class CityShipment extends Shipment {
+              @Override
+              public Tariff tariff() {
+                  return new City();
+              }
+          }
+
+          public class CountryShipment extends Shipment {
+              @Override
+              public Tariff tariff() {
+                  return new Country();
+              }
+          }
+          ```
+
+          `cost` по-прежнему один. `new CityShipment().cost(250)` равно 220. `new CountryShipment().cost(50)` равно 400. `new CountryShipment().cost(200)` равно `400 + 2 * 25`, то есть 450. `new CountryShipment().tariff().price(100)` равно 425: одна сотня межгорода плюс база 400. Этот вызов нужен, чтобы увидеть сам объект, а не только итог `cost`.
+
+          Это паттерн «Фабричный метод». У него четыре роли.
+
+          Продукт — `Tariff`, общий тип того, что создают. Конкретный продукт — `City` или `Country`. Создатель — `Shipment`: в нём лежит общее действие `cost` и абстрактный метод `tariff`. Фабричным называют именно этот метод. Его задача — вернуть продукт, а не посчитать итог. Конкретный создатель — `CityShipment` или `CountryShipment`. Только он пишет `new` своего тарифа.
+
+          Клиент знает создателя и не знает конкретный продукт.
+
+          ```java
+          Shipment shipment = new CityShipment();
+          System.out.println(shipment.cost(250));
+          ```
+
+          В этой строке нет имени `City`. Есть имя `CityShipment`. Выбор «это городская отправка» сделан один раз, в `new CityShipment()`. Дальше `cost` можно вызывать из разных мест, и все они получат городской тариф.
+
+          Новый вид отправки — новый конкретный продукт и новый конкретный создатель. Класс продукта содержит формулу. Класс создателя возвращает `new` этого продукта из `tariff`. Класс `Shipment` не редактируют: в нём нет списка. В этом отличие от простой фабрики. `Tariffs.of` открывают на каждое новое название, потому что список собран в одном методе. У фабричного метода общего списка нет. За это платят отдельным классом на каждый вид.
+
+          Приём уместен, когда общее действие уже есть и оно должно остаться в одном экземпляре, а продукт у видов разный. Если общего действия нет и снаружи приходит строка `"city"`, хватает простой фабрики. В фабричном методе этого урока строка не участвует. Вид отправки — это сам класс создателя.
+
+          Каждый вызов `cost` заново вызывает `tariff()`, а тот выполняет `new City()`. У `City` нет полей, новый объект ничем не отличается от предыдущего. Если продукт позже будет помнить данные, создатель может сохранить его в своём поле и отдавать из `tariff` тот же объект. Для тарифов курса это не требуется.
+        exercises:
+          - id: factory-creator-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `CountryShipment.tariff` возвращает `Country`. `cost` вызывает `price`. Формула межгорода — `400 + grams / 100 * 25`.
+            explanation: |
+              Двести граммов — две сотни. Доплата `2 * 25` равна 50. Итог `400 + 50` равен 450.
+            code: |
+              System.out.println(new CountryShipment().cost(200));
+            answers:
+              - "450"
+          - id: factory-creator-2
+            type: CHOICE
+            prompt: Почему `new Shipment()` не компилируется, если класс и метод `tariff` помечены `abstract`?
+            explanation: |
+              У абстрактного `tariff` нет тела. Объект `Shipment` не смог бы ответить, какой тариф вернуть. Создают только наследника, который метод объявил.
+            choices:
+              - id: a
+                text: Слово `abstract` запрещает любые методы с телом, включая `cost`
+              - id: b
+                text: У `tariff` нет тела, поэтому объект самого `Shipment` создать нельзя
+              - id: c
+                text: "`new` после `extends` запрещён у всех классов"
+              - id: d
+                text: Абстрактный класс можно создать, но только со строкой названия
+            correctId: b
+          - id: factory-creator-3
+            type: FILL
+            prompt: Допишите объявление фабричного метода без тела в классе `Shipment`.
+            explanation: |
+              Слово `abstract` оставляет метод без тела. Наследник обязан его объявить. Точка с запятой вместо фигурных скобок уже стоит в строке.
+            template: "public ___ Tariff tariff();"
+            blanks:
+              - ["abstract"]
+          - id: factory-creator-4
+            type: CODE
+            prompt: |
+              Допишите `CountryShipment`. Класс наследует `Shipment` и заменяет `tariff`: метод возвращает `new Country()`. `cost` не копируйте, он уже есть у родителя.
+
+              `new CountryShipment().cost(50)` равен 400. `cost(200)` равен 450. `cost(0)` равен 400. `tariff().price(100)` равен 425.
+            explanation: |
+              Конкретный создатель пишет один `new`. Общее действие остаётся в `Shipment` и вызывает `tariff().price(grams)`.
+            fileName: CountryShipment.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              class Country implements Tariff {
+                  public int price(int grams) {
+                      return 400 + grams / 100 * 25;
+                  }
+              }
+
+              abstract class Shipment {
+                  public abstract Tariff tariff();
+
+                  public int cost(int grams) {
+                      return tariff().price(grams);
+                  }
+              }
+
+              public class CountryShipment extends Shipment {
+                  @Override
+                  public Tariff tariff() {
+                      return null;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      CountryShipment shipment = new CountryShipment();
+                      jt.Check.eq(shipment.cost(50), 400, "без сотен");
+                      jt.Check.eq(shipment.cost(200), 450, "две сотни");
+                      jt.Check.eq(shipment.cost(0), 400, "ноль");
+                      jt.Check.eq(shipment.tariff().price(100), 425, "объект тарифа");
+                      jt.Check.ok();
+                  }
+              }
+
+      - id: factory-static
+        title: Статический метод с именем
+        theory: |
+          Имя «фабричный метод» уже занято прошлым уроком. В Java рядом живёт другой частый приём, и его называют похоже: статический фабричный метод. Это не паттерн «Фабричный метод». Это метод `static`, который возвращает объект и стоит рядом с конструктором.
+
+          Класс `PerHundred` уже появлялся у Стратегии. База и доплата за сто граммов приходят в конструктор. Город — `new PerHundred(200, 10)`. Межгород — `new PerHundred(400, 25)`. Числа легко перепутать местами.
+
+          ```java
+          public class PerHundred implements Tariff {
+              private int base;
+              private int perHundred;
+
+              public PerHundred(int base, int perHundred) {
+                  this.base = base;
+                  this.perHundred = perHundred;
+              }
+
+              public static PerHundred city() {
+                  return new PerHundred(200, 10);
+              }
+
+              public static PerHundred far() {
+                  return new PerHundred(400, 25);
+              }
+
+              @Override
+              public int price(int grams) {
+                  return base + grams / 100 * perHundred;
+              }
+          }
+          ```
+
+          `PerHundred.city()` создаёт тот же объект, что `new PerHundred(200, 10)`. Разница в имени. `city` говорит, какой это тариф. Конструктор говорит только «два числа». `PerHundred.city().price(250)` равно 220. `PerHundred.far().price(50)` равно 400. `PerHundred.city().price(0)` равно 200: доплаты нет, база остаётся.
+
+          Метод статический, его вызывают у класса, без объекта слева от точки. Внутри он сам вызывает конструктор. Конструктор остаётся. Пока конструктор `public`, снаружи по-прежнему можно написать `new PerHundred(200, 10)`. Статический метод добавляет понятный вход, а не отменяет `new`.
+
+          У конструктора есть ограничение, которого нет у метода. Конструктор всегда создаёт объект своего класса. Конструктор `PerHundred` не может вернуть `Pickup`. Статический метод может объявить результат `Tariff` и вернуть другой класс.
+
+          ```java
+          public static Tariff pickup() {
+              return new Pickup();
+          }
+          ```
+
+          Такой метод уже не имя для пары чисел. Он выбирает класс, как `Tariffs.of`, только без аргумента. Если все результаты одного класса, тип результата — этот класс, `PerHundred`. Если результаты разных классов, тип результата — общий интерфейс, `Tariff`.
+
+          Статический фабричный метод не использует `extends`. Наследник его не заменяет. Вызов `PerHundred.city()` всегда входит в `PerHundred`. Поэтому приём не разводит общее действие `cost` и разные продукты. Для этого остаётся фабричный метод прошлого урока.
+
+          Конструктор закрывают словом `private`, когда законные варианты исчерпаны методами вроде `city` и `far`, а произвольная пара чисел снаружи не нужна. Тогда `new PerHundred(1, 1)` вне класса не компилируется. В этом курсе конструктор оставлен открытым: числа бывают и другими, а методы лишь называют две частые пары.
+
+          В библиотеке Java тот же приём узнают по именам `of` и `valueOf`. Запоминать конкретные методы библиотеки сейчас не нужно. Важно не называть их фабричным методом паттерна: там нет создателя, наследника и абстрактного `tariff`.
+        exercises:
+          - id: factory-static-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `PerHundred.city()` — это `new PerHundred(200, 10)`.
+            explanation: |
+              Двести пятьдесят граммов дают две сотни. `200 + 20` равно 220.
+            code: |
+              System.out.println(PerHundred.city().price(250));
+            answers:
+              - "220"
+          - id: factory-static-2
+            type: CHOICE
+            prompt: Чем `PerHundred.city()` отличается от фабричного метода паттерна?
+            explanation: |
+              Статический метод лежит рядом с конструктором и всегда выполняется в `PerHundred`. Фабричный метод паттерна — заменяемый `tariff` у наследника `Shipment`. Наследования здесь нет.
+            choices:
+              - id: a
+                text: Это заменяемый метод наследника, родитель вызывает его из `cost`
+              - id: b
+                text: Это статический метод с именем у самого класса, наследник его не подменяет
+              - id: c
+                text: Он возвращает цену `int`, а не объект
+              - id: d
+                text: Его можно вызвать только через `new PerHundred.city()`
+            correctId: b
+          - id: factory-static-3
+            type: FILL
+            prompt: Допишите тело `far`, чтобы метод вернул межгород с базой 400 и доплатой 25 за сто граммов.
+            explanation: |
+              Статический метод вызывает конструктор и передаёт уже названные числа: `new PerHundred(400, 25)`.
+            template: "return new PerHundred(___);"
+            blanks:
+              - ["400, 25", "400,25"]
+          - id: factory-static-4
+            type: CODE
+            prompt: |
+              Допишите `city` и `far`. `city` возвращает `new PerHundred(200, 10)`. `far` возвращает `new PerHundred(400, 25)`. Конструктор и `price` уже написаны.
+
+              `PerHundred.city().price(250)` равен 220. `PerHundred.city().price(0)` равен 200. `PerHundred.far().price(50)` равен 400. `PerHundred.far().price(200)` равен 450.
+            explanation: |
+              Методы называют две частые пары чисел и сами вызывают конструктор. Формула остаётся в `price`.
+            fileName: PerHundred.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              public class PerHundred implements Tariff {
+                  private int base;
+                  private int perHundred;
+
+                  public PerHundred(int base, int perHundred) {
+                      this.base = base;
+                      this.perHundred = perHundred;
+                  }
+
+                  public static PerHundred city() {
+                      return new PerHundred(0, 0);
+                  }
+
+                  public static PerHundred far() {
+                      return new PerHundred(0, 0);
+                  }
+
+                  @Override
+                  public int price(int grams) {
+                      return base + grams / 100 * perHundred;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(PerHundred.city().price(250), 220, "город");
+                      jt.Check.eq(PerHundred.city().price(0), 200, "база города");
+                      jt.Check.eq(PerHundred.far().price(50), 400, "межгород");
+                      jt.Check.eq(PerHundred.far().price(200), 450, "две сотни межгорода");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: factory-family
+    title: Абстрактная фабрика
+    summary: Тариф и упаковка выбираются вместе. Одна фабрика возвращает согласованную пару, клиент не собирает её из двух независимых названий.
+    lessons:
+      - id: factory-pair
+        title: Тариф и упаковка — семейство
+        theory: |
+          Коробка больше не одна на всех. У города лёгкая коробка за 30 рублей. У межгорода ящик за 80. У самовывоза пакет за 0. Цена пакета ничего не добавляет, но объект упаковки есть и у него: у каждого вида заказа две части.
+
+          ```java
+          interface Box {
+              int price();
+          }
+
+          class CityBox implements Box {
+              public int price() {
+                  return 30;
+              }
+          }
+
+          class CountryBox implements Box {
+              public int price() {
+                  return 80;
+              }
+          }
+
+          class PickupBag implements Box {
+              public int price() {
+                  return 0;
+              }
+          }
+          ```
+
+          Итог — цена тарифа плюс цена упаковки. Если спросить их по отдельности, пару можно перепутать. `Boxes.of` ниже — вторая простая фабрика, устроенная так же, как `Tariffs.of`: по строке возвращает `CityBox`, `CountryBox` или `PickupBag`.
+
+          ```java
+          static int total(String tariffKind, String boxKind, int grams) {
+              return Tariffs.of(tariffKind).price(grams) + Boxes.of(boxKind).price();
+          }
+          ```
+
+          `total("city", "country", 250)` берёт городской тариф и межгородский ящик. Доставка равна 220, ящик равен 80, сумма равна 300. Формулы верные. Пара для городского заказа незаконная: городская отправка едет в городской коробке за 30, и тогда сумма была бы 250.
+
+          Правило предметной области такое. Вид заказа один, частей две. Город означает сразу `City` и `CityBox`. Межгород означает `Country` и `CountryBox`. Самовывоз означает `Pickup` и `PickupBag`. Это семейство: объекты, которые имеют смысл вместе.
+
+          Две независимые строки, `tariffKind` и `boxKind`, семейство не защищают. Они проверяют только каждую часть по отдельности. Ошибка видна в сумме, и компилятор её не видит: типы сходятся, слева `Tariff`, справа `Box`.
+
+          `total("country", "country", 50)` как раз законный вызов. Доставка 400, ящик 80, сумма 480. `total("pickup", "pickup", 900)` равен 0. По одним удачным вызовам не видно, что вызов со смешанной парой вообще возможен.
+
+          Следующий урок закроет выбор одним объектом. У него будет два метода, `tariff` и `box`. Одна реализация вернёт только свою пару. У клиента не останется способа попросить городской тариф с чужой коробкой.
+        exercises:
+          - id: factory-pair-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `Tariffs.of("city")` считает `200 + grams / 100 * 10`. `Boxes.of("country")` возвращает ящик за 80. `total` складывает их.
+            explanation: |
+              Город для 250 граммов стоит 220. Чужой ящик стоит 80. Сумма равна 300. Типы позволяют такую пару, правило заказа — нет.
+            code: |
+              System.out.println(total("city", "country", 250));
+            answers:
+              - "300"
+          - id: factory-pair-2
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Оба аргумента — `country`. Межгород для 50 граммов стоит 400, свой ящик стоит 80.
+            explanation: |
+              Пара совпала. `400 + 80` равно 480.
+            code: |
+              System.out.println(total("country", "country", 50));
+            answers:
+              - "480"
+          - id: factory-pair-3
+            type: CHOICE
+            prompt: Где ошибка в вызове `total("city", "country", 250)`?
+            explanation: |
+              `City.price` и `CountryBox.price` по отдельности верны. Неверно то, что их выбрали независимо. Для города коробка тоже городская.
+            choices:
+              - id: a
+                text: Формула `City` посчитала 220 вместо 200
+              - id: b
+                text: Части выбраны из разных семейств, хотя формулы каждой части верны
+              - id: c
+                text: Метод `total` не имеет права складывать два числа
+              - id: d
+                text: Ящик за 80 нельзя описать интерфейсом `Box`
+            correctId: b
+          - id: factory-pair-4
+            type: CHOICE
+            prompt: Что в этом уроке называется семейством?
+            explanation: |
+              Семейство — набор частей одного вида заказа. Город — это тариф и коробка вместе, а не любой тариф плюс любая упаковка.
+            choices:
+              - id: a
+                text: Любые два класса, у которых есть метод `price`
+              - id: b
+                text: Тариф и упаковка одного вида заказа, которые выбирают вместе
+              - id: c
+                text: Список всех `if` внутри `Order.delivery`
+              - id: d
+                text: Один и тот же объект, сохранённый в двух переменных
+            correctId: b
+
+      - id: factory-kit
+        title: Фабрика семейства
+        theory: |
+          Абстрактная фабрика — интерфейс, который создаёт семейство. Слово «абстрактная» здесь про интерфейс. Это не ключевое слово `abstract` у класса `Shipment`, хотя оба говорят о том, что готового объекта у самого описания нет.
+
+          ```java
+          interface OrderFactory {
+              Tariff tariff();
+              Box box();
+          }
+          ```
+
+          `new OrderFactory()` не компилируется. Интерфейс не выбирает ни тариф, ни коробку. Выбор делает класс, который выполнил контракт.
+
+          ```java
+          public class CityFactory implements OrderFactory {
+              @Override
+              public Tariff tariff() {
+                  return new City();
+              }
+
+              @Override
+              public Box box() {
+                  return new CityBox();
+              }
+          }
+
+          public class CountryFactory implements OrderFactory {
+              @Override
+              public Tariff tariff() {
+                  return new Country();
+              }
+
+              @Override
+              public Box box() {
+                  return new CountryBox();
+              }
+          }
+          ```
+
+          У `CityFactory` нет метода, который возвращает `CountryBox`. Городская коробка записана в `box`. Смешать части этого семейства через фабрику нельзя: фабрика не принимает названий частей.
+
+          Клиент получает фабрику целиком и спрашивает у неё обе части.
+
+          ```java
+          static int total(OrderFactory factory, int grams) {
+              return factory.tariff().price(grams) + factory.box().price();
+          }
+          ```
+
+          `total(new CityFactory(), 250)` равно `220 + 30`, то есть 250. Совпадение с числом граммов случайное: 220 — это доставка, 30 — коробка. `total(new CountryFactory(), 50)` равно `400 + 80`, то есть 480. `new CountryFactory().tariff().price(200)` равно 450, а вместе с ящиком за 80 сумма равна 530. В `total` нет имён `City`, `CityBox`, `Country` и `CountryBox`. Есть методы интерфейса.
+
+          Роли такие. Абстрактная фабрика — `OrderFactory`. Конкретная фабрика — `CityFactory` или `CountryFactory`. Абстрактные продукты — типы `Tariff` и `Box`. Конкретные продукты — пара, которую вернула конкретная фабрика. Клиент — метод `total`.
+
+          Новое семейство добавляет свои классы продуктов и одну фабрику, например срочную. Метод `total` не меняют. Выигрыш тот же, что у фабричного метода, только продуктов несколько, и они обязаны совпасть.
+
+          Сравните с фабричным методом. Там создатель `Shipment` сам считал `cost`, а наследник поставлял один продукт. Абстрактная фабрика действие не хранит. Сложение цен осталось у клиента. Фабрика только создаёт. Зато создаёт согласованный набор, а не один объект. Фабричный метод в этом курсе опирался на `extends`. Абстрактная фабрика опирается на `implements`, как Стратегия.
+
+          Простая фабрика может стоять с краю и возвращать уже фабрику семейства: по строке `"city"` отдать `new CityFactory()`. Тогда `if` снова один, а дальше клиент работает с `OrderFactory` и не видит классы пары. Это соединение двух приёмов, а не новый вид продукта. В задачах урока строку разбирает тот, кто выбирает фабрику. `total` строку не видит.
+
+          Каждый вызов `tariff()` и `box()` создаёт новый объект. Для этих классов это безопасно: полей, которые помнили бы заказ, у них нет. Фабрика не обязана возвращать один и тот же экземпляр, если объекты взаимозаменяемы.
+        exercises:
+          - id: factory-kit-1
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `CityFactory` даёт городской тариф и коробку за 30. `total` складывает `price` тарифа и `price` коробки.
+            explanation: |
+              Доставка 250 граммов по городу равна 220. Коробка равна 30. Сумма равна 250. Это не «вернуть вес как есть».
+            code: |
+              System.out.println(total(new CityFactory(), 250));
+            answers:
+              - "250"
+          - id: factory-kit-2
+            type: CHOICE
+            prompt: Какое «абстрактное» имеется в виду в названии абстрактной фабрики в этом уроке?
+            explanation: |
+              Абстрактная фабрика — интерфейс `OrderFactory`. Слово `abstract` у класса `Shipment` относится к фабричному методу, где наследник заменяет один метод.
+            choices:
+              - id: a
+                text: Ключевое слово `abstract` у класса `Shipment`
+              - id: b
+                text: Интерфейс фабрики, по которому создают согласованные продукты
+              - id: c
+                text: Статический метод `PerHundred.city`
+              - id: d
+                text: Любой `if`, который ещё не вынесли в метод
+            correctId: b
+          - id: factory-kit-3
+            type: FILL
+            prompt: Допишите метод городской фабрики, который возвращает городскую коробку.
+            explanation: |
+              Конкретная фабрика сама пишет `new` своей упаковки: `new CityBox()`. Клиент имя коробки не видит.
+            template: "return ___;"
+            blanks:
+              - ["new CityBox()"]
+          - id: factory-kit-4
+            type: CODE
+            prompt: |
+              Допишите `CountryFactory`. `tariff` возвращает `new Country()`. `box` возвращает `new CountryBox()`.
+
+              Тариф для 50 граммов равен 400, для 200 граммов равен 450. Коробка равна 80. Сумма тарифа для 200 граммов и коробки равна 530. Сумма для 0 граммов равна 480.
+            explanation: |
+              Конкретная фабрика возвращает только свою пару. Клиент складывает результаты двух методов и не выбирает ящик отдельной строкой.
+            fileName: CountryFactory.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              interface Box {
+                  int price();
+              }
+
+              interface OrderFactory {
+                  Tariff tariff();
+                  Box box();
+              }
+
+              class Country implements Tariff {
+                  public int price(int grams) {
+                      return 400 + grams / 100 * 25;
+                  }
+              }
+
+              class CountryBox implements Box {
+                  public int price() {
+                      return 80;
+                  }
+              }
+
+              public class CountryFactory implements OrderFactory {
+                  @Override
+                  public Tariff tariff() {
+                      return null;
+                  }
+
+                  @Override
+                  public Box box() {
+                      return null;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      OrderFactory factory = new CountryFactory();
+                      jt.Check.eq(factory.tariff().price(50), 400, "без сотен");
+                      jt.Check.eq(factory.tariff().price(200), 450, "две сотни");
+                      jt.Check.eq(factory.box().price(), 80, "ящик");
+                      jt.Check.eq(factory.tariff().price(200) + factory.box().price(), 530, "сумма");
+                      jt.Check.eq(factory.tariff().price(0) + factory.box().price(), 480, "ноль граммов");
+                      jt.Check.ok();
+                  }
+              }
+
+  - id: factory-bounds
+    title: Границы фабрики
+    summary: Простая фабрика, фабричный метод, статический метод и абстрактная фабрика решают разные задачи. Отдельный тип создания не нужен, когда new и так один.
+    lessons:
+      - id: factory-names
+        title: Три разные фабрики
+        theory: |
+          Имена легко смешать, потому что в каждом приёме кто-то пишет `new`. Разница в том, кто это пишет и что видит остальная программа.
+
+          Стратегия подменяет действие. Объект тарифа уже лежит в заказе, заказ вызывает `price`. Кто выполнил `new`, стратегии не важно. В уроке про клиента вызовы `new` собрали в `tariffOf`. Это была забота клиента, не контекста `Order`.
+
+          Простая фабрика — отдельный класс вокруг такого метода. `Tariffs.of` принимает название и возвращает `Tariff`. Внутри остаются `if` и все `new` конкретных тарифов. Несколько клиентов вызывают один метод. В классический список паттернов она не входит. В программе она обычно появляется первой: уже написанные `new` просто переезжают в одно место. `tariffOf` был простой фабрикой без собственного класса.
+
+          Фабричный метод — метод создателя, который наследник заменяет. `Shipment.cost` общий. `CityShipment.tariff` возвращает `new City()`. Списка названий нет. Нужны `extends` и, когда запасной тариф не нужен, `abstract`. Вид отправки выбирают выражением `new CityShipment()`, а не строкой.
+
+          Статический метод `PerHundred.city()` фабричным методом паттерна не является. Он называет конструктор своего класса. Наследник его не подменяет. Общего `cost` в родителе рядом с ним нет. Если метод возвращает `Tariff` и внутри выбирает разные классы, это уже маленькая простая фабрика, по-прежнему не фабричный метод.
+
+          Абстрактная фабрика — интерфейс с несколькими методами создания. `CityFactory` отдаёт городской тариф вместе с городской коробкой. Клиент не складывает пару из двух строк. Слово `abstract` у `Shipment` к названию этого паттерна не относится: то слово прячет один метод без тела.
+
+          Выбор никуда не исчезает. Его делают до создания продуктов: строкой в `Tariffs.of`, выражением `new CityFactory()` или выражением `new CityShipment()`. Фабрика переносит `new` конкретных продуктов внутрь и оставляет снаружи один этот выбор.
+
+          Состояние, о котором говорилось в Стратегии, фабрикой не становится. В Состоянии контекст сам решает, каким будет следующий объект. Фабрика создаёт объект, когда её об этом попросили, и не следит за дальнейшей жизнью заказа.
+
+          Оба пути к городской цене сходятся в формуле, но устроены по-разному. `Tariffs.of("city").price(100)` идёт через простую фабрику и класс `City`: `200 + 10` равно 210. `PerHundred.city().price(100)` идёт через статический метод и пару чисел `(200, 10)`. Печать одна и та же, роли разные. Подменять одно имя другим в разговоре не стоит: по коду видно, есть ли список названий, наследник или семейство.
+        exercises:
+          - id: factory-names-1
+            type: CHOICE
+            prompt: Чем был метод `tariffOf` в уроке про клиента Стратегии?
+            explanation: |
+              Он по строке возвращал объект тарифа и содержал все `new`. Это простая фабрика, ещё без отдельного класса. Контекст `Order` этот метод не вызывал.
+            choices:
+              - id: a
+                text: Простой фабрикой, которая по строке возвращала объект тарифа
+              - id: b
+                text: Абстрактной фабрикой семейства из тарифа и коробки
+              - id: c
+                text: Фабричным методом, который наследник `Order` заменял
+              - id: d
+                text: Состоянием заказа, потому что метод выбирал следующий тариф сам
+            correctId: a
+          - id: factory-names-2
+            type: CHOICE
+            prompt: Какую фабрику выбирают выражением `new CityShipment()`, если `cost` написан в `Shipment`, а `tariff` заменён в наследнике?
+            explanation: |
+              Общее действие в родителе и заменяемый метод, который делает `new`, — фабричный метод. Строки с названием здесь нет.
+            choices:
+              - id: a
+                text: Простую фабрику `Tariffs.of`
+              - id: b
+                text: Фабричный метод
+              - id: c
+                text: Абстрактную фабрику с тарифом и коробкой
+              - id: d
+                text: Статический `PerHundred.city` без наследования
+            correctId: b
+          - id: factory-names-3
+            type: PREDICT
+            prompt: Что напечатает фрагмент? `Tariffs.of("city")` возвращает `City` с формулой `200 + grams / 100 * 10`. `PerHundred.city()` возвращает тариф с базой 200 и доплатой 10.
+            explanation: |
+              Оба пути считают одну сотню города: `200 + 10` равно 210. Первая строка — простая фабрика, вторая — статический метод у конструктора. Числа совпали, устройство нет.
+            code: |
+              System.out.println(Tariffs.of("city").price(100));
+              System.out.println(PerHundred.city().price(100));
+            answers:
+              - "210\n210"
+          - id: factory-names-4
+            type: CHOICE
+            prompt: Что фабрика не забирает у программы?
+            explanation: |
+              Конкретные `new` уходят внутрь фабрики. Снаружи остаётся выбор фабрики или названия. Без этого выбора фабрика не знает, какое семейство или какой создатель нужен.
+            choices:
+              - id: a
+                text: Выбор, какую фабрику или какое название попросить
+              - id: b
+                text: Формулу, написанную в `City.price`
+              - id: c
+                text: Вызов `price` у уже полученного тарифа
+              - id: d
+                text: Возможность держать тариф в переменной типа `Tariff`
+            correctId: a
+
+      - id: factory-when
+        title: Когда фабрика лишняя
+        theory: |
+          Фабрика — лишний тип, когда прятать нечего.
+
+          Один класс и один вызов `new City()` в одном месте не становятся проще от класса `Tariffs` с единственной веткой. Конструктор и есть создание. Отдельное имя имеет смысл, когда вызовов несколько или когда числа в конструкторе хочется назвать, как `PerHundred.city`.
+
+          Развилка из двух строк, которая нужна одному методу и не ожидается на втором экране, нормально живёт закрытым методом этого класса. Так устроен `tariffOf`, пока он один. Отдельная простая фабрика окупается, когда тот же способ создания нужен нескольким клиентам или когда список тарифов не хотят держать рядом с расчётом коробки.
+
+          Фабричный метод окупается, когда в родителе есть настоящее общее действие и наследников несколько. Один наследник вокруг одного `new` и короткого `cost` размножает классы без выигрыша. Тогда продукт создают и передают в `Order`, как уже сделано в Стратегии.
+
+          Абстрактная фабрика окупается, когда продуктов больше одного, пара обязана совпасть и семейств тоже больше одного. Один продукт — это снова фабричный метод или простая фабрика. Две части, которые разрешено выбирать отдельно, семейством не являются. Если городу годится любая из двух открыток, второй аргумент честный. Прятать его в фабрику значит запретить законную пару.
+
+          Фабрика не проверяет формулу. `City.price` проверяют как раньше, на граммах. Простую фабрику проверяют на известных названиях и на неизвестном. Фабричный метод проверяют через `cost` конкретного создателя и отдельно через объект, который вернул `tariff`. Абстрактную фабрику проверяют на каждой части семейства и на сумме.
+
+          Клиента, который только складывает части, проверяют подставной фабрикой. Тариф возвращает сам вес, коробка возвращает 5. Для 10 граммов итог равен 15. Так видно, что клиент сложил результаты фабрики, а не зашил числа 220 и 30.
+
+          ```java
+          public int total(OrderFactory factory, int grams) {
+              return factory.tariff().price(grams) + factory.box().price();
+          }
+          ```
+
+          Для фабрики с тарифом-константой 7 и коробкой 100 итог при любом весе равен 107. Для фабрики, где обе части возвращают 0, итог равен 0. Ни тариф, ни коробка не знают про класс, в котором их сложили.
+        exercises:
+          - id: factory-when-1
+            type: CHOICE
+            prompt: Когда отдельную простую фабрику заводить не стоит?
+            explanation: |
+              Один `new` в одном месте читается прямо на месте. Класс фабрики нужен, когда создание общее для нескольких клиентов или когда его не хотят смешивать с расчётом.
+            choices:
+              - id: a
+                text: Когда несколько экранов создают тариф по одному и тому же названию
+              - id: b
+                text: Когда `new City()` написан один раз и других клиентов не предвидится
+              - id: c
+                text: Когда список тарифов не должен стоять рядом с ценой коробки
+              - id: d
+                text: Когда неизвестное название обязано обрабатываться в одном месте
+            correctId: b
+          - id: factory-when-2
+            type: CHOICE
+            prompt: Когда абстрактная фабрика только мешает?
+            explanation: |
+              Фабрика семейства запрещает независимый выбор частей. Если обе части разрешено сочетать свободно, это два аргумента, а не одна пара.
+            choices:
+              - id: a
+                text: Когда частей несколько и смешивать их нельзя
+              - id: b
+                text: Когда семейств несколько и у каждого свой набор частей
+              - id: c
+                text: Когда две части можно законно выбирать независимо друг от друга
+              - id: d
+                text: Когда клиент должен складывать цену тарифа и цену коробки
+            correctId: c
+          - id: factory-when-3
+            type: PREDICT
+            prompt: Что напечатает фрагмент? Тариф этой фабрики возвращает сам вес. Коробка возвращает 5. `total` складывает обе цены.
+            explanation: |
+              Вес 10 становится ценой тарифа. Коробка добавляет 5. Итог равен 15. Чисел 220 и 30 в этой фабрике нет.
+            code: |
+              System.out.println(total(new EchoFactory(), 10));
+            answers:
+              - "15"
+          - id: factory-when-4
+            type: CODE
+            prompt: |
+              Допишите `Bill.total`. Итог равен цене тарифа для веса плюс цене коробки: `factory.tariff().price(grams) + factory.box().price()`.
+
+              Фабрика, у которой тариф возвращает вес, а коробка равна 5, для 10 граммов даёт 15. Фабрика с тарифом 7 и коробкой 100 даёт 107 при любом весе. Фабрика из двух нулей даёт 0.
+            explanation: |
+              Клиент не выбирает конкретные классы. Он спрашивает фабрику и складывает две цены: `return factory.tariff().price(grams) + factory.box().price();`.
+            fileName: Bill.java
+            starter: |
+              interface Tariff {
+                  int price(int grams);
+              }
+
+              interface Box {
+                  int price();
+              }
+
+              interface OrderFactory {
+                  Tariff tariff();
+                  Box box();
+              }
+
+              public class Bill {
+                  public int total(OrderFactory factory, int grams) {
+                      return 0;
+                  }
+              }
+            hiddenTest: |
+              public class HiddenTest {
+                  public static void main(String[] args) {
+                      jt.Check.eq(new Bill().total(new EchoFactory(), 10), 15, "вес и коробка");
+                      jt.Check.eq(new Bill().total(new FixedFactory(), 99), 107, "7 и 100");
+                      jt.Check.eq(new Bill().total(new ZeroFactory(), 4), 0, "нули");
+                      jt.Check.ok();
+                  }
+              }
+
+              class EchoTariff implements Tariff {
+                  public int price(int grams) {
+                      return grams;
+                  }
+              }
+
+              class FiveBox implements Box {
+                  public int price() {
+                      return 5;
+                  }
+              }
+
+              class FixedTariff implements Tariff {
+                  public int price(int grams) {
+                      return 7;
+                  }
+              }
+
+              class HundredBox implements Box {
+                  public int price() {
+                      return 100;
+                  }
+              }
+
+              class ZeroTariff implements Tariff {
+                  public int price(int grams) {
+                      return 0;
+                  }
+              }
+
+              class ZeroBox implements Box {
+                  public int price() {
+                      return 0;
+                  }
+              }
+
+              class EchoFactory implements OrderFactory {
+                  public Tariff tariff() {
+                      return new EchoTariff();
+                  }
+
+                  public Box box() {
+                      return new FiveBox();
+                  }
+              }
+
+              class FixedFactory implements OrderFactory {
+                  public Tariff tariff() {
+                      return new FixedTariff();
+                  }
+
+                  public Box box() {
+                      return new HundredBox();
+                  }
+              }
+
+              class ZeroFactory implements OrderFactory {
+                  public Tariff tariff() {
+                      return new ZeroTariff();
+                  }
+
+                  public Box box() {
+                      return new ZeroBox();
                   }
               }
