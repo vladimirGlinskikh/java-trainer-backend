@@ -53,8 +53,15 @@ public final class ApiModels {
             String accent,
             String follows,
             String startLabel,
+            List<GroupResponse> groups,
             List<ModuleResponse> modules
     ) {
+    }
+
+    public record GroupResponse(String id, String title, String summary, List<PatternResponse> patterns) {
+    }
+
+    public record PatternResponse(String id, String title, String summary, List<ModuleResponse> modules) {
     }
 
     public record ModuleResponse(String id, String title, String summary, List<LessonLink> lessons) {
@@ -70,6 +77,10 @@ public final class ApiModels {
             String courseTitle,
             String moduleId,
             String moduleTitle,
+            String groupId,
+            String groupTitle,
+            String patternId,
+            String patternTitle,
             String title,
             String theory,
             List<ExerciseResponse> exercises,

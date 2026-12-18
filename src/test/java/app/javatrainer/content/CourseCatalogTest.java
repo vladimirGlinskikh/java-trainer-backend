@@ -30,23 +30,38 @@ class CourseCatalogTest {
         assertNull(catalog.previousLesson("stream-intro"));
 
         var patterns = catalog.course("patterns");
-        int patternLessons = patterns.modules().stream().mapToInt(module -> module.lessons().size()).sum();
-        assertEquals(8, patterns.modules().size());
+        int patternLessons = CourseContent.modulesOf(patterns).stream().mapToInt(module -> module.lessons().size()).sum();
+        assertEquals(3, patterns.groups().size());
+        assertEquals("creational", patterns.groups().get(0).id());
+        assertEquals("structural", patterns.groups().get(1).id());
+        assertEquals("behavioral", patterns.groups().get(2).id());
+        assertEquals("factory", patterns.groups().get(0).patterns().get(0).id());
+        assertEquals(4, patterns.groups().get(0).patterns().get(0).modules().size());
+        assertEquals(0, patterns.groups().get(1).patterns().size());
+        assertEquals("strategy", patterns.groups().get(2).patterns().get(0).id());
+        assertEquals(4, patterns.groups().get(2).patterns().get(0).modules().size());
+        assertEquals(8, CourseContent.modulesOf(patterns).size());
         assertEquals(19, patternLessons);
         assertEquals(76, catalog.exerciseCount("patterns"));
         assertEquals(12, catalog.codeExerciseCount("patterns"));
         assertEquals("strategy-open", catalog.nextLesson("strategy-shipping"));
-        assertEquals("factory-scattered", catalog.nextLesson("strategy-limits"));
-        assertNull(catalog.nextLesson("factory-when"));
-        assertNull(catalog.previousLesson("strategy-shipping"));
+        assertEquals("strategy-shipping", catalog.nextLesson("factory-when"));
+        assertNull(catalog.nextLesson("strategy-limits"));
+        assertNull(catalog.previousLesson("factory-scattered"));
 
+        var englishPatterns = catalog.course("patterns", "en");
         assertEquals("From scratch to OOP", catalog.course("oop", "en").title());
         assertEquals("Data streams", catalog.course("streams", "en").title());
-        assertEquals("Patterns", catalog.course("patterns", "en").title());
+        assertEquals("GoF Patterns", englishPatterns.title());
+        assertEquals("Creational", englishPatterns.groups().get(0).title());
+        assertEquals("Structural", englishPatterns.groups().get(1).title());
+        assertEquals("Behavioral", englishPatterns.groups().get(2).title());
+        assertEquals("Factory", englishPatterns.groups().get(0).patterns().get(0).title());
+        assertEquals("Strategy", englishPatterns.groups().get(2).patterns().get(0).title());
         assertEquals("Beginner", catalog.course("oop", "en").level());
         assertEquals("After OOP", catalog.course("streams", "en").level());
         assertEquals("After OOP", catalog.course("patterns", "en").level());
         assertEquals(catalog.course("oop").modules().size(), catalog.course("oop", "en").modules().size());
-        assertEquals(catalog.course("patterns").modules().size(), catalog.course("patterns", "en").modules().size());
+        assertEquals(patterns.groups().size(), englishPatterns.groups().size());
     }
 }

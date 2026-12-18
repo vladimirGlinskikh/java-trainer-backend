@@ -4,7 +4,9 @@ import app.javatrainer.content.CourseContent.ChoiceFile;
 import app.javatrainer.content.CourseContent.CourseFile;
 import app.javatrainer.content.CourseContent.ExerciseFile;
 import app.javatrainer.content.CourseContent.LessonFile;
+import app.javatrainer.content.CourseContent.GroupFile;
 import app.javatrainer.content.CourseContent.ModuleFile;
+import app.javatrainer.content.CourseContent.PatternFile;
 
 import java.util.HashSet;
 import java.util.List;
@@ -26,7 +28,7 @@ final class CourseValidator {
             if (!courseIds.add(course.id())) {
                 throw new IllegalStateException("Повторяется курс " + course.id());
             }
-            for (ModuleFile module : course.modules()) {
+            for (ModuleFile module : CourseContent.modulesOf(course)) {
                 for (LessonFile lesson : module.lessons()) {
                     if (!lessonIds.add(lesson.id())) {
                         throw new IllegalStateException("Повторяется урок " + lesson.id());
@@ -58,35 +60,82 @@ final class CourseValidator {
         if (course.startLabel() != null && course.startLabel().isBlank()) {
             throw new IllegalStateException("Пустое поле startLabel курса " + course.id());
         }
-        if (course.modules() == null || course.modules().isEmpty()) {
-            throw new IllegalStateException("В курсе нет модулей");
+        boolean grouped = course.groups() != null;
+        boolean flat = course.modules() != null;
+        if (grouped == flat) {
+            throw new IllegalStateException("Курс " + course.id() + " должен содержать либо groups, либо modules");
         }
         Set<String> moduleIds = new HashSet<>();
         Set<String> lessonIds = new HashSet<>();
         Set<String> exerciseIds = new HashSet<>();
+        if (grouped) {
+            if (course.groups().isEmpty()) {
+                throw new IllegalStateException("В курсе " + course.id() + " нет групп");
+            }
+            Set<String> groupIds = new HashSet<>();
+            Set<String> patternIds = new HashSet<>();
+            for (GroupFile group : course.groups()) {
+                requireId(group.id(), "группы");
+                if (!groupIds.add(group.id())) {
+                    throw new IllegalStateException("Повторяется группа " + group.id());
+                }
+                requireText(group.title(), "title группы " + group.id());
+                requireText(group.summary(), "summary группы " + group.id());
+                if (group.patterns() == null) {
+                    throw new IllegalStateException("В группе " + group.id() + " нет списка паттернов");
+                }
+                for (PatternFile pattern : group.patterns()) {
+                    requireId(pattern.id(), "паттерна");
+                    if (!patternIds.add(pattern.id())) {
+                        throw new IllegalStateException("Повторяется паттерн " + pattern.id());
+                    }
+                    requireText(pattern.title(), "title паттерна " + pattern.id());
+                    requireText(pattern.summary(), "summary паттерна " + pattern.id());
+                    if (pattern.modules() == null || pattern.modules().isEmpty()) {
+                        throw new IllegalStateException("В паттерне " + pattern.id() + " нет модулей");
+                    }
+                    for (ModuleFile module : pattern.modules()) {
+                        checkModule(module, moduleIds, lessonIds, exerciseIds);
+                    }
+                }
+            }
+            return;
+        }
+        if (course.modules().isEmpty()) {
+            throw new IllegalStateException("В курсе нет модулей");
+        }
         for (ModuleFile module : course.modules()) {
-            requireId(module.id(), "модуля");
-            if (!moduleIds.add(module.id())) {
-                throw new IllegalStateException("Повторяется модуль " + module.id());
+            checkModule(module, moduleIds, lessonIds, exerciseIds);
+        }
+    }
+
+    private void checkModule(
+            ModuleFile module,
+            Set<String> moduleIds,
+            Set<String> lessonIds,
+            Set<String> exerciseIds
+    ) {
+        requireId(module.id(), "модуля");
+        if (!moduleIds.add(module.id())) {
+            throw new IllegalStateException("Повторяется модуль " + module.id());
+        }
+        requireText(module.title(), "title модуля " + module.id());
+        requireText(module.summary(), "summary модуля " + module.id());
+        if (module.lessons() == null || module.lessons().isEmpty()) {
+            throw new IllegalStateException("В модуле " + module.id() + " нет уроков");
+        }
+        for (LessonFile lesson : module.lessons()) {
+            requireId(lesson.id(), "урока");
+            if (!lessonIds.add(lesson.id())) {
+                throw new IllegalStateException("Повторяется урок " + lesson.id());
             }
-            requireText(module.title(), "title модуля " + module.id());
-            requireText(module.summary(), "summary модуля " + module.id());
-            if (module.lessons() == null || module.lessons().isEmpty()) {
-                throw new IllegalStateException("В модуле " + module.id() + " нет уроков");
+            requireText(lesson.title(), "title урока " + lesson.id());
+            requireText(lesson.theory(), "theory урока " + lesson.id());
+            if (lesson.exercises() == null || lesson.exercises().isEmpty()) {
+                throw new IllegalStateException("В уроке " + lesson.id() + " нет заданий");
             }
-            for (LessonFile lesson : module.lessons()) {
-                requireId(lesson.id(), "урока");
-                if (!lessonIds.add(lesson.id())) {
-                    throw new IllegalStateException("Повторяется урок " + lesson.id());
-                }
-                requireText(lesson.title(), "title урока " + lesson.id());
-                requireText(lesson.theory(), "theory урока " + lesson.id());
-                if (lesson.exercises() == null || lesson.exercises().isEmpty()) {
-                    throw new IllegalStateException("В уроке " + lesson.id() + " нет заданий");
-                }
-                for (ExerciseFile exercise : lesson.exercises()) {
-                    checkExercise(exercise, exerciseIds);
-                }
+            for (ExerciseFile exercise : lesson.exercises()) {
+                checkExercise(exercise, exerciseIds);
             }
         }
     }

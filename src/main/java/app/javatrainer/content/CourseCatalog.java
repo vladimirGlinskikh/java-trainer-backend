@@ -4,7 +4,9 @@ import app.javatrainer.content.CourseContent.CatalogFile;
 import app.javatrainer.content.CourseContent.CourseFile;
 import app.javatrainer.content.CourseContent.ExerciseFile;
 import app.javatrainer.content.CourseContent.LessonFile;
+import app.javatrainer.content.CourseContent.GroupFile;
 import app.javatrainer.content.CourseContent.ModuleFile;
+import app.javatrainer.content.CourseContent.PatternFile;
 import app.javatrainer.i18n.Locales;
 import app.javatrainer.i18n.Texts;
 import org.springframework.stereotype.Component;
@@ -44,13 +46,20 @@ public class CourseCatalog {
             for (CourseFile course : entry.getValue()) {
                 courses.put(course.id(), course);
                 List<String> order = new ArrayList<>();
-                for (ModuleFile module : course.modules()) {
-                    for (LessonFile lesson : module.lessons()) {
-                        order.add(lesson.id());
-                        lessonIndex.put(lesson.id(), new LessonRef(course, module, lesson));
-                        for (ExerciseFile exercise : lesson.exercises()) {
-                            exerciseIndex.put(exercise.id(), exercise);
+                if (course.groups() != null) {
+                    for (GroupFile group : course.groups()) {
+                        if (group.patterns() == null) {
+                            continue;
                         }
+                        for (PatternFile pattern : group.patterns()) {
+                            for (ModuleFile module : pattern.modules()) {
+                                indexModule(course, group, pattern, module, order, lessonIndex, exerciseIndex);
+                            }
+                        }
+                    }
+                } else {
+                    for (ModuleFile module : course.modules()) {
+                        indexModule(course, null, null, module, order, lessonIndex, exerciseIndex);
                     }
                 }
                 if (Locales.RU.equals(entry.getKey())) {
@@ -117,7 +126,7 @@ public class CourseCatalog {
 
     public List<String> exerciseIds(String courseId) {
         List<String> ids = new ArrayList<>();
-        for (ModuleFile module : course(courseId).modules()) {
+        for (ModuleFile module : CourseContent.modulesOf(course(courseId))) {
             for (LessonFile lesson : module.lessons()) {
                 for (ExerciseFile exercise : lesson.exercises()) {
                     ids.add(exercise.id());
@@ -186,6 +195,30 @@ public class CourseCatalog {
         }
     }
 
-    public record LessonRef(CourseFile course, ModuleFile module, LessonFile lesson) {
+    private static void indexModule(
+            CourseFile course,
+            GroupFile group,
+            PatternFile pattern,
+            ModuleFile module,
+            List<String> order,
+            Map<String, LessonRef> lessonIndex,
+            Map<String, ExerciseFile> exerciseIndex
+    ) {
+        for (LessonFile lesson : module.lessons()) {
+            order.add(lesson.id());
+            lessonIndex.put(lesson.id(), new LessonRef(course, group, pattern, module, lesson));
+            for (ExerciseFile exercise : lesson.exercises()) {
+                exerciseIndex.put(exercise.id(), exercise);
+            }
+        }
+    }
+
+    public record LessonRef(
+            CourseFile course,
+            GroupFile group,
+            PatternFile pattern,
+            ModuleFile module,
+            LessonFile lesson
+    ) {
     }
 }

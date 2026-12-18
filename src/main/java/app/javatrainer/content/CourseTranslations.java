@@ -4,7 +4,9 @@ import app.javatrainer.content.CourseContent.ChoiceFile;
 import app.javatrainer.content.CourseContent.CourseFile;
 import app.javatrainer.content.CourseContent.ExerciseFile;
 import app.javatrainer.content.CourseContent.LessonFile;
+import app.javatrainer.content.CourseContent.GroupFile;
 import app.javatrainer.content.CourseContent.ModuleFile;
+import app.javatrainer.content.CourseContent.PatternFile;
 
 import java.util.List;
 import java.util.Objects;
@@ -25,11 +27,41 @@ final class CourseTranslations {
     private static void checkCourse(CourseFile russian, CourseFile english) {
         same(russian.id(), english.id(), "курс");
         same(russian.accent(), english.accent(), russian.id() + " accent");
-        if (russian.modules().size() != english.modules().size()) {
-            throw new IllegalStateException("Число модулей не сходится в " + russian.id());
+        List<GroupFile> russianGroups = russian.groups();
+        List<GroupFile> englishGroups = english.groups();
+        if (russianGroups == null && englishGroups == null) {
+            checkModules(russian.id(), russian.modules(), english.modules());
+            return;
         }
-        for (int i = 0; i < russian.modules().size(); i++) {
-            checkModule(russian.modules().get(i), english.modules().get(i));
+        if (russianGroups == null || englishGroups == null || russianGroups.size() != englishGroups.size()) {
+            throw new IllegalStateException("Число групп не сходится в " + russian.id());
+        }
+        for (int i = 0; i < russianGroups.size(); i++) {
+            GroupFile left = russianGroups.get(i);
+            GroupFile right = englishGroups.get(i);
+            same(left.id(), right.id(), "группа");
+            checkPatterns(left.id(), left.patterns(), right.patterns());
+        }
+    }
+
+    private static void checkPatterns(String owner, List<PatternFile> russian, List<PatternFile> english) {
+        List<PatternFile> left = russian == null ? List.of() : russian;
+        List<PatternFile> right = english == null ? List.of() : english;
+        if (left.size() != right.size()) {
+            throw new IllegalStateException("Число паттернов не сходится в " + owner);
+        }
+        for (int i = 0; i < left.size(); i++) {
+            same(left.get(i).id(), right.get(i).id(), "паттерн");
+            checkModules(left.get(i).id(), left.get(i).modules(), right.get(i).modules());
+        }
+    }
+
+    private static void checkModules(String owner, List<ModuleFile> russian, List<ModuleFile> english) {
+        if (russian == null || english == null || russian.size() != english.size()) {
+            throw new IllegalStateException("Число модулей не сходится в " + owner);
+        }
+        for (int i = 0; i < russian.size(); i++) {
+            checkModule(russian.get(i), english.get(i));
         }
     }
 

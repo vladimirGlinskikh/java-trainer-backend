@@ -2,7 +2,7 @@
 
 The Java trainer server. It serves the course catalog, the theory, and the exercises, checks an answer at once, and remembers which exercises a learner has already solved. The learner’s own code is compiled and run against hidden tests in a separate container with no network.
 
-The catalog has three courses. “From scratch to OOP” goes from variables to classes: six modules and fourteen lessons. “Data streams” continues it: five modules and twenty-two lessons on the `java.util.stream` pipeline. “Patterns” has two patterns so far. Strategy takes four modules and ten lessons. Factory takes four modules and nine lessons. Further patterns will be added to that course. A lesson is a short explanation and a few exercises. There are four exercise types:
+The catalog has three courses. “From scratch to OOP” goes from variables to classes: six modules and fourteen lessons. “Data streams” continues it: five modules and twenty-two lessons on the `java.util.stream` pipeline. “GoF Patterns” is split into three categories: creational, structural, and behavioral. Factory is the creational pattern, four modules and nine lessons. The structural category is empty for now. Strategy is the behavioral pattern, four modules and ten lessons. A later pattern is a new entry in the matching category. A lesson is a short explanation and a few exercises. There are four exercise types:
 
 - `CHOICE` — pick one option;
 - `PREDICT` — what the fragment prints;
@@ -217,7 +217,7 @@ Output comparison strips Windows newlines and spaces at the end of lines. A blan
 
 The catalog is `src/main/resources/content/catalog.yaml`. It lists file names in order. The Russian courses live in `content/courses/`, and the English courses live in `content/i18n/en/` under the same names. The server reads both languages once at startup and checks that the translation matches the Russian course in ids, code, answers, starters, and hidden tests. After an edit, restart the process: a broken file keeps the application from starting.
 
-A new course is a pair of yaml files plus a line in the catalog. Course, module, lesson, and exercise ids are unique inside a file and across courses: progress and the lesson address are shared by the whole application. A course must have `id`, `title`, `summary`, `level`, and `accent`. `follows` and `startLabel` may be omitted.
+A new course is a pair of yaml files plus a line in the catalog. Course, module, lesson, and exercise ids are unique inside a file and across courses: progress and the lesson address are shared by the whole application. A course must have `id`, `title`, `summary`, `level`, and `accent`. `follows` and `startLabel` may be omitted. A course lists either `modules` or `groups`. A group has `id`, `title`, `summary`, and `patterns`. A pattern has its own `id`, `title`, `summary`, and `modules`. “GoF Patterns” uses three groups: creational, structural, and behavioral. The structural group has an empty `patterns` list until a pattern is added there. The other courses keep a flat `modules` list. The outline still includes that flat `modules` list so progress can walk every lesson. A lesson inside a group also returns `groupId`, `groupTitle`, `patternId`, and `patternTitle`.
 
 “From scratch to OOP”:
 
@@ -240,7 +240,18 @@ A new course is a pair of yaml files plus a line in the catalog. Course, module,
 | Pipeline rules | One pass and non-interference, Laziness and short-circuiting, Encounter order, Parallel mode |
 | Practice | iterate, generate, and concat, Combined tasks |
 
-“Patterns” has two patterns so far, Strategy and Factory:
+“GoF Patterns” keeps each pattern inside its category. The categories are creational, structural, and behavioral. Structural has no pattern yet.
+
+Creational, Factory:
+
+| Module | Lessons |
+| --- | --- |
+| A simple factory | `new` is copied, One class creates the tariff |
+| Factory method | A child class keeps the shared behavior, The method that creates the product, A static method with a name |
+| Abstract factory | A tariff and a box are a family, A factory for the family |
+| Where a factory stops | Three different factories, When a factory is unnecessary |
+
+Behavioral, Strategy:
 
 | Module | Lessons |
 | --- | --- |
@@ -248,10 +259,6 @@ A new course is a pair of yaml files plus a line in the catalog. Course, module,
 | The contract | The interface, A class fulfills the contract |
 | Strategy | The context, Who chooses the strategy, Replacing it at runtime |
 | Practice and limits | Where if stays, Comparator in the library, When a strategy is unnecessary |
-| A simple factory | `new` is copied, One class creates the tariff |
-| Factory method | A child class keeps the shared behavior, The method that creates the product, A static method with a name |
-| Abstract factory | A tariff and a box are a family, A factory for the family |
-| Where a factory stops | Three different factories, When a factory is unnecessary |
 
 Ids of modules, lessons, exercises, and choices are lowercase Latin letters, digits, and hyphens: `types-var-1`. An id appears once in its own list, and lessons and exercises are also unique across courses. Every module has a non-empty `title` and `summary`. A lesson has `title`, `theory`, and at least one exercise. An exercise must have `prompt` and `explanation`.
 

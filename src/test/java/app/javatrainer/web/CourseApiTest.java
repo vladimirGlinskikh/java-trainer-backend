@@ -31,7 +31,7 @@ class CourseApiTest {
                 .andExpect(jsonPath("$[1].title").value("Потоки данных"))
                 .andExpect(jsonPath("$[1].exerciseCount").value(82))
                 .andExpect(jsonPath("$[2].id").value("patterns"))
-                .andExpect(jsonPath("$[2].title").value("Паттерны"))
+                .andExpect(jsonPath("$[2].title").value("Паттерны GOF"))
                 .andExpect(jsonPath("$[2].exerciseCount").value(76));
 
         mvc.perform(get("/api/courses/no-such")).andExpect(status().isNotFound());
@@ -46,7 +46,46 @@ class CourseApiTest {
         mvc.perform(get("/api/courses/streams"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.modules.length()").value(5))
+                .andExpect(jsonPath("$.groups").doesNotExist())
+                .andExpect(jsonPath("$.patterns").doesNotExist())
                 .andExpect(jsonPath("$.modules[0].lessons[0].id").value("stream-intro"));
+
+        mvc.perform(get("/api/courses/patterns"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Паттерны GOF"))
+                .andExpect(jsonPath("$.summary").value(
+                        "Паттерны GoF — это классические шаблоны объектно-ориентированного проектирования. Они делятся на три категории в зависимости от решаемых задач: порождающие, структурные и поведенческие."))
+                .andExpect(jsonPath("$.groups.length()").value(3))
+                .andExpect(jsonPath("$.groups[0].id").value("creational"))
+                .andExpect(jsonPath("$.groups[0].title").value("Порождающие"))
+                .andExpect(jsonPath("$.groups[0].patterns[0].id").value("factory"))
+                .andExpect(jsonPath("$.groups[0].patterns[0].title").value("Фабрика"))
+                .andExpect(jsonPath("$.groups[0].patterns[0].modules.length()").value(4))
+                .andExpect(jsonPath("$.groups[1].id").value("structural"))
+                .andExpect(jsonPath("$.groups[1].title").value("Структурные"))
+                .andExpect(jsonPath("$.groups[1].patterns.length()").value(0))
+                .andExpect(jsonPath("$.groups[2].id").value("behavioral"))
+                .andExpect(jsonPath("$.groups[2].title").value("Поведенческие"))
+                .andExpect(jsonPath("$.groups[2].patterns[0].id").value("strategy"))
+                .andExpect(jsonPath("$.groups[2].patterns[0].modules.length()").value(4))
+                .andExpect(jsonPath("$.patterns").doesNotExist())
+                .andExpect(jsonPath("$.modules.length()").value(8));
+
+        mvc.perform(get("/api/lessons/strategy-shipping"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.groupId").value("behavioral"))
+                .andExpect(jsonPath("$.groupTitle").value("Поведенческие"))
+                .andExpect(jsonPath("$.patternId").value("strategy"))
+                .andExpect(jsonPath("$.patternTitle").value("Стратегия"))
+                .andExpect(jsonPath("$.moduleTitle").value("Растущий выбор"));
+
+        mvc.perform(get("/api/lessons/factory-scattered"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.groupId").value("creational"))
+                .andExpect(jsonPath("$.groupTitle").value("Порождающие"))
+                .andExpect(jsonPath("$.patternId").value("factory"))
+                .andExpect(jsonPath("$.patternTitle").value("Фабрика"))
+                .andExpect(jsonPath("$.previousLessonId").doesNotExist());
 
         String lesson = mvc.perform(get("/api/lessons/oop-ctor"))
                 .andExpect(status().isOk())
@@ -74,8 +113,8 @@ class CourseApiTest {
                 .andExpect(jsonPath("$[0].title").value("From scratch to OOP"))
                 .andExpect(jsonPath("$[1].title").value("Data streams"))
                 .andExpect(jsonPath("$[1].follows").value("From scratch to OOP"))
-                .andExpect(jsonPath("$[2].title").value("Patterns"))
-                .andExpect(jsonPath("$[2].follows").value("From scratch to OOP"));
+                .andExpect(jsonPath("$[2].title").value("GoF Patterns"))
+                .andExpect(jsonPath("$[2].follows").doesNotExist());
 
         mvc.perform(get("/api/lessons/types-var").header("Accept-Language", "en"))
                 .andExpect(status().isOk())
